@@ -1,163 +1,192 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity, AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Bell,
-  CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList,
-  FileText, HeartPulse, LayoutDashboard, Menu, Package, Plus,
-  Search, ShieldCheck, Stethoscope, Syringe, Users, X
+  Activity, AlertTriangle, ArrowDownToLine, ArrowUpFromLine, CalendarDays, Check,
+  ChevronRight, ClipboardList, FileText, HeartPulse, LayoutDashboard, LogOut,
+  Menu, Package, Plus, Search, ShieldCheck, Stethoscope, Users, X
 } from 'lucide-react';
+import { supabase } from './lib/supabase.js';
 
-const navigation = [
-  { title: 'Principal', items: [{ label: 'Panel general', icon: LayoutDashboard }] },
-  { title: 'Enfermería', items: [
-    { label: 'Atenciones', icon: Stethoscope },
-    { label: 'Accidentes laborales', icon: AlertTriangle },
-    { label: 'Curaciones y primeros auxilios', icon: HeartPulse },
-    { label: 'Referencias médicas', icon: FileText },
-  ]},
-  { title: 'Suministros', items: [
-    { label: 'Inventario', icon: Package },
-    { label: 'Movimientos', icon: ArrowUpFromLine },
-  ]},
-  { title: 'Administración', items: [
-    { label: 'Colaboradores', icon: Users },
-    { label: 'Reportes', icon: ClipboardList },
-  ]},
+const dateLabel = (value) => value ? new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium' }).format(new Date(value)) : '—';
+const sections = [
+  { label: 'Panel general', icon: LayoutDashboard },
+  { label: 'Atenciones', icon: Stethoscope },
+  { label: 'Colaboradores', icon: Users },
+  { label: 'Inventario', icon: Package },
+  { label: 'Accidentes laborales', icon: AlertTriangle },
+  { label: 'Referencias médicas', icon: FileText },
+  { label: 'Reportes', icon: ClipboardList },
 ];
 
-const initialStock = [
-  { id: 1, name: 'Acetaminofén 500 mg', category: 'Analgésicos', lot: 'AC-2401', expiry: '2027-04-30', stock: 420, min: 100, unit: 'tabletas' },
-  { id: 2, name: 'Ibuprofeno 400 mg', category: 'Antiinflamatorios', lot: 'IB-2318', expiry: '2027-06-30', stock: 85, min: 100, unit: 'tabletas' },
-  { id: 3, name: 'Solución salina 0.9% 1000 ml', category: 'Sueros', lot: 'SS-0907', expiry: '2027-01-31', stock: 32, min: 15, unit: 'bolsas' },
-  { id: 4, name: 'Guantes de nitrilo', category: 'Insumos médicos', lot: 'GN-5540', expiry: '2029-02-28', stock: 18, min: 40, unit: 'cajas' },
-  { id: 5, name: 'Alcohol 70%', category: 'Antisépticos', lot: 'AL-1092', expiry: '2028-08-31', stock: 24, min: 10, unit: 'frascos' },
-];
-
-function App() {
-  const [active, setActive] = useState('Panel general');
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [stock, setStock] = useState(initialStock);
-  const [showMovement, setShowMovement] = useState(false);
-  const [movementType, setMovementType] = useState('Entrada');
-  const [selectedProduct, setSelectedProduct] = useState('1');
-  const [quantity, setQuantity] = useState('1');
-  const [notice, setNotice] = useState('');
-
-  const filteredStock = useMemo(() => stock.filter(item =>
-    item.name.toLowerCase().includes(query.toLowerCase()) ||
-    item.category.toLowerCase().includes(query.toLowerCase()) ||
-    item.lot.toLowerCase().includes(query.toLowerCase())
-  ), [stock, query]);
-
-  const lowStock = stock.filter(item => item.stock <= item.min).length;
-  const totalUnits = stock.reduce((sum, item) => sum + item.stock, 0);
-
-  function saveMovement(event) {
-    event.preventDefault();
-    const amount = Number(quantity);
-    if (!Number.isInteger(amount) || amount <= 0) {
-      setNotice('Ingresa una cantidad válida.');
-      return;
-    }
-    const product = stock.find(item => item.id === Number(selectedProduct));
-    if (!product) return;
-    if (movementType === 'Salida' && amount > product.stock) {
-      setNotice('La cantidad supera las existencias disponibles.');
-      return;
-    }
-    setStock(current => current.map(item => item.id === product.id
-      ? { ...item, stock: movementType === 'Entrada' ? item.stock + amount : item.stock - amount }
-      : item
-    ));
-    setShowMovement(false);
-    setNotice(`${movementType} registrada en la demostración: ${amount} ${product.unit} de ${product.name}.`);
-    setQuantity('1');
+function Login({ onLogin }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(e) {
+    e.preventDefault(); setBusy(true); setError('');
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) setError('No fue posible iniciar sesión. Verifica el correo y la contraseña.');
+    else await onLogin();
+    setBusy(false);
   }
-
-  return (
-    <div className="app-shell">
-      {mobileOpen && <button className="mobile-scrim" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />}
-      <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
-        <div className="brand">
-          <div className="brand-mark"><HeartPulse size={22} strokeWidth={2.4} /></div>
-          <div><strong>CayoSalud</strong><span>AGROINDUSTRIAS CAYO BLANCO</span></div>
-          <button className="icon-button close-menu" onClick={() => setMobileOpen(false)} aria-label="Cerrar menú"><X size={19}/></button>
-        </div>
-        <div className="workspace"><span className="workspace-dot" /> Entorno de demostración <ChevronDown size={14}/></div>
-        <nav className="nav">
-          {navigation.map(group => <div className="nav-group" key={group.title}>
-            <p className="nav-heading">{group.title}</p>
-            {group.items.map(item => {
-              const Icon = item.icon;
-              return <button key={item.label} className={`nav-link ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMobileOpen(false); }}>
-                <Icon size={18}/><span>{item.label}</span>{active === item.label && <span className="active-dot"/>}
-              </button>;
-            })}
-          </div>)}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="secure-note"><ShieldCheck size={17}/><span>Acceso controlado<br/><b>Datos protegidos</b></span></div>
-          <div className="profile"><div className="avatar">EN</div><div><b>Enfermería</b><span>Usuario operativo</span></div><ChevronDown size={16}/></div>
-        </div>
-      </aside>
-
-      <main className="main">
-        <header className="topbar">
-          <div className="topbar-left"><button className="icon-button menu-trigger" onClick={() => setMobileOpen(true)} aria-label="Abrir menú"><Menu size={21}/></button><span className="breadcrumb">CayoSalud <ChevronRight size={14}/> <b>{active}</b></span></div>
-          <div className="topbar-right"><span className="today"><CalendarDays size={16}/> {new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium' }).format(new Date())}</span><button className="icon-button notification" aria-label="Notificaciones"><Bell size={19}/><i/></button><div className="top-avatar">EN</div></div>
-        </header>
-
-        <div className="page-content">
-          <div className="welcome-row">
-            <div><div className="eyebrow">SISTEMA DE GESTIÓN DE ENFERMERÍA</div><h1>{active === 'Panel general' ? 'Panel general' : active}</h1><p>Control y seguimiento de la salud ocupacional en Cayo Blanco.</p></div>
-            <div className="welcome-actions"><button className="button button-secondary" onClick={() => { setMovementType('Entrada'); setShowMovement(true); }}><Plus size={17}/> Registrar movimiento</button><button className="button button-primary" onClick={() => setActive('Atenciones')}><Plus size={17}/> Nueva atención</button></div>
-          </div>
-
-          {notice && <div className="notice"><Check size={17}/><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Cerrar aviso"><X size={16}/></button></div>}
-
-          <section className="stats-grid">
-            <article className="stat-card"><div className="stat-top"><span>Productos registrados</span><span className="stat-icon mint"><Package size={19}/></span></div><strong>{stock.length}</strong><small>Productos de muestra</small></article>
-            <article className="stat-card"><div className="stat-top"><span>Unidades disponibles</span><span className="stat-icon blue"><Activity size={19}/></span></div><strong>{totalUnits.toLocaleString('es-HN')}</strong><small>Existencias de demostración</small></article>
-            <article className="stat-card"><div className="stat-top"><span>Inventario bajo</span><span className="stat-icon amber"><AlertTriangle size={19}/></span></div><strong>{lowStock}</strong><small>Productos en nivel de alerta</small></article>
-            <article className="stat-card"><div className="stat-top"><span>Atenciones registradas</span><span className="stat-icon violet"><Stethoscope size={19}/></span></div><strong>—</strong><small>Pendiente de conexión a base de datos</small></article>
-          </section>
-
-          <section className="content-grid">
-            <article className="panel inventory-panel">
-              <div className="panel-heading"><div><h2>Inventario médico</h2><p>Resumen de productos y existencias por lote</p></div><button className="text-button" onClick={() => setActive('Inventario')}>Ver inventario <ChevronRight size={16}/></button></div>
-              <div className="table-tools"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar producto, categoría o lote..." /></div><button className="filter-button"><span>Todos los productos</span><ChevronDown size={15}/></button></div>
-              <div className="table-wrap"><table><thead><tr><th>PRODUCTO</th><th>LOTE</th><th>VENCIMIENTO</th><th>EXISTENCIAS</th><th>ESTADO</th></tr></thead><tbody>
-                {filteredStock.map(item => <tr key={item.id}><td><b>{item.name}</b><small>{item.category}</small></td><td><span className="lot">{item.lot}</span></td><td>{new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium' }).format(new Date(item.expiry + 'T12:00:00'))}</td><td><b>{item.stock}</b> <span className="unit">{item.unit}</span></td><td>{item.stock <= item.min ? <span className="status status-low">Stock bajo</span> : <span className="status status-ok">Disponible</span>}</td></tr>)}
-                {filteredStock.length === 0 && <tr><td colSpan="5" className="empty">No se encontraron productos.</td></tr>}
-              </tbody></table></div>
-              <div className="panel-foot"><span>Mostrando {filteredStock.length} de {stock.length} productos de ejemplo</span><button onClick={() => setShowMovement(true)}>Gestionar movimientos <ChevronRight size={15}/></button></div>
-            </article>
-            <aside className="right-column">
-              <article className="panel quick-panel"><div className="panel-heading"><div><h2>Accesos rápidos</h2><p>Registros frecuentes</p></div></div>
-                <button className="quick-action" onClick={() => {setMovementType('Entrada');setShowMovement(true);}}><span className="quick-icon green"><ArrowDownToLine size={18}/></span><span><b>Registrar entrada</b><small>Ingreso de medicamentos e insumos</small></span><ChevronRight size={17}/></button>
-                <button className="quick-action" onClick={() => {setMovementType('Salida');setShowMovement(true);}}><span className="quick-icon orange"><ArrowUpFromLine size={18}/></span><span><b>Registrar salida</b><small>Entrega o consumo de productos</small></span><ChevronRight size={17}/></button>
-                <button className="quick-action" onClick={() => setActive('Accidentes laborales')}><span className="quick-icon red"><AlertTriangle size={18}/></span><span><b>Reportar accidente</b><small>Registrar un incidente laboral</small></span><ChevronRight size={17}/></button>
-                <button className="quick-action" onClick={() => setActive('Curaciones y primeros auxilios')}><span className="quick-icon purple"><Syringe size={18}/></span><span><b>Primeros auxilios</b><small>Registrar procedimiento o curación</small></span><ChevronRight size={17}/></button>
-              </article>
-              <article className="tip-card"><div className="tip-icon"><ShieldCheck size={20}/></div><div><b>Control por fecha de vencimiento</b><p>El sistema priorizará los lotes próximos a vencer (FEFO) y permitirá seleccionar otro lote cuando sea necesario.</p></div></article>
-            </aside>
-          </section>
-          <footer className="footer"><span>© {new Date().getFullYear()} CayoSalud · Agroindustrias Cayo Blanco</span><span>Versión inicial · Entorno de demostración</span></footer>
-        </div>
-      </main>
-
-      {showMovement && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowMovement(false);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="movement-title">
-        <div className="modal-head"><div><span className="eyebrow">INVENTARIO MÉDICO</span><h2 id="movement-title">Registrar movimiento</h2><p>Completa los datos del movimiento de prueba.</p></div><button className="icon-button" onClick={() => setShowMovement(false)} aria-label="Cerrar"><X size={19}/></button></div>
-        <form onSubmit={saveMovement}>
-          <label>Tipo de movimiento</label><div className="choice-row"><button type="button" className={movementType === 'Entrada' ? 'choice selected' : 'choice'} onClick={() => setMovementType('Entrada')}><ArrowDownToLine size={17}/> Entrada</button><button type="button" className={movementType === 'Salida' ? 'choice selected' : 'choice'} onClick={() => setMovementType('Salida')}><ArrowUpFromLine size={17}/> Salida</button></div>
-          <label htmlFor="product">Producto y lote</label><select id="product" value={selectedProduct} onChange={e => setSelectedProduct(e.target.value)}>{stock.map(item => <option key={item.id} value={item.id}>{item.name} · {item.lot} · {item.stock} {item.unit}</option>)}</select>
-          <label htmlFor="quantity">Cantidad</label><input id="quantity" type="number" min="1" step="1" value={quantity} onChange={e => setQuantity(e.target.value)} required/>
-          <div className="modal-note"><ShieldCheck size={16}/><span>Demostración local: los cambios no se guardan en una base de datos.</span></div>
-          <div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => setShowMovement(false)}>Cancelar</button><button type="submit" className="button button-primary">Guardar movimiento</button></div>
-        </form>
-      </section></div>}
-    </div>
-  );
+  return <div className="login-screen"><div className="login-card">
+    <div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div>
+    <p className="eyebrow">SISTEMA DE SALUD OCUPACIONAL</p><h1>Bienvenido</h1><p className="login-copy">Inicia sesión para registrar o consultar la información.</p>
+    <form onSubmit={submit}><label>Correo electrónico</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="correo@empresa.com"/><label>Contraseña</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Tu contraseña"/>{error && <p className="form-error">{error}</p>}<button className="button button-primary login-submit" disabled={busy}>{busy?'Ingresando…':'Iniciar sesión'}</button></form>
+    <div className="login-foot"><ShieldCheck size={15}/> Acceso privado para personal autorizado</div>
+  </div></div>;
 }
 
+function App() {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [active, setActive] = useState('Panel general');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [employees, setEmployees] = useState([]);
+  const [cares, setCares] = useState([]);
+  const [items, setItems] = useState([]);
+  const [lots, setLots] = useState([]);
+  const [accidents, setAccidents] = useState([]);
+  const [referrals, setReferrals] = useState([]);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [form, setForm] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [employeeForm, setEmployeeForm] = useState({employee_code:'',identity_number:'',full_name:'',job_title:'',department:'',work_site:''});
+  const [careForm, setCareForm] = useState({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:new Date().toISOString().slice(0,16)});
+  const [itemForm, setItemForm] = useState({item_code:'',name:'',item_type:'medication',active_ingredient:'',concentration:'',presentation:'',unit_of_measure:'unidades',minimum_stock:'0'});
+  const [lotForm, setLotForm] = useState({item_id:'',lot_code:'',expiry_date:'',quantity_received:'',supplier:''});
+  const isNurse = profile?.role === 'nurse';
+  const roleName = isNurse ? 'Enfermería' : 'Recursos Humanos';
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(async ({data}) => {
+      if (!mounted) return;
+      setSession(data.session);
+      if (data.session) await loadProfile(data.session.user.id);
+      setLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, next) => {
+      if (!mounted) return;
+      setSession(next);
+      if (next) await loadProfile(next.user.id);
+      else { setProfile(null); clearData(); }
+    });
+    return () => { mounted = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  async function loadProfile(userId) {
+    const { data, error } = await supabase.from('app_profiles').select('display_name,role,active').eq('user_id',userId).maybeSingle();
+    if (error || !data || !data.active) { setProfile(null); return; }
+    setProfile(data);
+    await loadData(data.role);
+  }
+  function clearData(){setEmployees([]);setCares([]);setItems([]);setLots([]);setAccidents([]);setReferrals([]);}
+  async function loadData(role = profile?.role) {
+    setError('');
+    const requests = [
+      supabase.from('employees').select('id,employee_code,identity_number,full_name,job_title,department,work_site,record_status,hire_date').order('full_name'),
+      supabase.from('care_records').select('id,employee_id,care_type,attended_at,reason,symptoms,assessment,treatment,recommendations,blood_pressure,temperature_c,pulse_bpm,oxygen_saturation,employees(full_name,employee_code)').order('attended_at',{ascending:false}).limit(100),
+      supabase.from('inventory_items').select('id,item_code,name,item_type,active_ingredient,concentration,presentation,unit_of_measure,minimum_stock,active').eq('active',true).order('name'),
+      supabase.from('inventory_lots').select('id,item_id,lot_code,expiry_date,quantity_available,received_at,supplier,inventory_items(name,unit_of_measure)').order('expiry_date',{ascending:true}),
+      supabase.from('occupational_accidents').select('id,occurred_at,work_site,incident_location,description,injury_type,body_part_affected,lost_time,report_status,employees(full_name,employee_code)').order('occurred_at',{ascending:false}).limit(100),
+      supabase.from('medical_referrals').select('id,referred_at,destination_name,destination_type,reason,urgency,referral_status,employees(full_name,employee_code)').order('referred_at',{ascending:false}).limit(100),
+    ];
+    const results = await Promise.all(requests);
+    const failed = results.find(x => x.error);
+    if (failed) { setError(failed.error.message); return; }
+    setEmployees(results[0].data||[]); setCares(results[1].data||[]); setItems(results[2].data||[]); setLots(results[3].data||[]); setAccidents(results[4].data||[]); setReferrals(results[5].data||[]);
+  }
+  async function signOut(){await supabase.auth.signOut();}
+  async function saveEmployee(e){
+    e.preventDefault(); setSaving(true); setError('');
+    const {error}=await supabase.from('employees').insert({...employeeForm,created_by:session.user.id});
+    if(error)setError(error.message); else {setNotice('Colaborador guardado correctamente.');setForm('');setEmployeeForm({employee_code:'',identity_number:'',full_name:'',job_title:'',department:'',work_site:''});await loadData();}
+    setSaving(false);
+  }
+  async function saveCare(e){
+    e.preventDefault(); setSaving(true); setError('');
+    const payload={...careForm,recorded_by:session.user.id,attended_at:new Date(careForm.attended_at).toISOString()};
+    Object.keys(payload).forEach(k=>{if(payload[k]==='')payload[k]=null;});
+    const {error}=await supabase.from('care_records').insert(payload);
+    if(error)setError(error.message); else {setNotice('Atención registrada correctamente.');setForm('');setCareForm({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:new Date().toISOString().slice(0,16)});await loadData();}
+    setSaving(false);
+  }
+  async function saveItem(e){
+    e.preventDefault(); setSaving(true); setError('');
+    const payload={...itemForm,minimum_stock:Number(itemForm.minimum_stock)};
+    const {data,error}=await supabase.from('inventory_items').insert(payload).select('id').single();
+    if(error)setError(error.message); else {setNotice('Producto registrado. Ahora agrega su primer lote.');setForm('lot');setLotForm({...lotForm,item_id:data.id});setItemForm({item_code:'',name:'',item_type:'medication',active_ingredient:'',concentration:'',presentation:'',unit_of_measure:'unidades',minimum_stock:'0'});await loadData();}
+    setSaving(false);
+  }
+  async function saveLot(e){
+    e.preventDefault(); setSaving(true); setError('');
+    const qty=Number(lotForm.quantity_received);
+    const {data,error}=await supabase.from('inventory_lots').insert({item_id:lotForm.item_id,lot_code:lotForm.lot_code,expiry_date:lotForm.expiry_date||null,quantity_received:qty,quantity_available:qty,supplier:lotForm.supplier||null,created_by:session.user.id}).select('id,item_id').single();
+    if(error)setError(error.message); else {
+      const {error:movementError}=await supabase.from('inventory_movements').insert({item_id:data.item_id,lot_id:data.id,movement_type:'IN',quantity:qty,reason:'Ingreso inicial de lote',performed_by:session.user.id});
+      if(movementError)setError('El lote se creó, pero no se pudo registrar el movimiento: '+movementError.message);
+      else {setNotice('Lote y entrada de inventario guardados.');setForm('');setLotForm({item_id:'',lot_code:'',expiry_date:'',quantity_received:'',supplier:''});await loadData();}
+    }
+    setSaving(false);
+  }
+  const totalStock=lots.reduce((s,l)=>s+Number(l.quantity_available||0),0);
+  const lowStock=items.filter(i=>lots.filter(l=>l.item_id===i.id).reduce((s,l)=>s+Number(l.quantity_available||0),0)<=Number(i.minimum_stock||0)).length;
+  const filteredEmployees=useMemo(()=>employees.filter(e=>[e.full_name,e.employee_code,e.department,e.identity_number].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[employees,search]);
+  const filteredCares=useMemo(()=>cares.filter(c=>[c.employees?.full_name,c.employees?.employee_code,c.care_type,c.reason].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[cares,search]);
+  const title=active==='Panel general'?'Panel general':active;
+  if(loading)return <div className="loading-screen">Cargando CayoSalud…</div>;
+  if(!session)return <Login onLogin={async()=>{const {data}=await supabase.auth.getSession();setSession(data.session);if(data.session)await loadProfile(data.session.user.id);}}/>;
+  if(!profile)return <div className="login-screen"><div className="login-card"><div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div><h1>Acceso pendiente</h1><p className="login-copy">Tu cuenta inició sesión, pero todavía no tiene un perfil activo asignado. Solicita a la persona responsable que te habilite como Enfermería o Recursos Humanos.</p><button className="button button-secondary login-submit" onClick={signOut}>Cerrar sesión</button></div></div>;
+
+  return <div className="app-shell">
+    {mobileOpen&&<button className="mobile-scrim" aria-label="Cerrar menú" onClick={()=>setMobileOpen(false)}/>}
+    <aside className={`sidebar ${mobileOpen?'sidebar-open':''}`}>
+      <div className="brand"><div className="brand-mark"><HeartPulse size={22}/></div><div><strong>CayoSalud</strong><span>AGROINDUSTRIAS CAYO BLANCO</span></div><button className="icon-button close-menu" onClick={()=>setMobileOpen(false)}><X size={19}/></button></div>
+      <div className="workspace"><span className="workspace-dot"/> Sistema conectado <span className="connection-dot"/></div>
+      <nav className="nav"><p className="nav-heading">MENÚ PRINCIPAL</p>
+        {sections.filter(s=>isNurse||!['Atenciones','Accidentes laborales','Referencias médicas'].includes(s.label)).map(s=>{const Icon=s.icon;return <button key={s.label} className={`nav-link ${active===s.label?'active':''}`} onClick={()=>{setActive(s.label);setSearch('');setMobileOpen(false);}}><Icon size={18}/><span>{s.label}</span>{active===s.label&&<span className="active-dot"/>}</button>;})}
+      </nav>
+      <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17}/><span>Acceso controlado<br/><b>Información protegida</b></span></div><div className="profile"><div className="avatar">{isNurse?'EN':'RH'}</div><div><b>{profile.display_name||roleName}</b><span>{roleName}</span></div><button className="icon-button logout-icon" onClick={signOut} title="Cerrar sesión"><LogOut size={16}/></button></div></div>
+    </aside>
+    <main className="main">
+      <header className="topbar"><div className="topbar-left"><button className="icon-button menu-trigger" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><span className="breadcrumb">CayoSalud <ChevronRight size={14}/><b>{title}</b></span></div><div className="topbar-right"><span className="today"><CalendarDays size={16}/> {dateLabel(new Date())}</span><span className="role-pill">{roleName}</span><button className="icon-button" onClick={signOut} title="Cerrar sesión"><LogOut size={17}/></button></div></header>
+      <div className="page-content">
+        <div className="welcome-row"><div><div className="eyebrow">SISTEMA DE GESTIÓN DE SALUD OCUPACIONAL</div><h1>{title}</h1><p>{isNurse?'Registra y da seguimiento a la atención de los colaboradores.':'Consulta la información registrada por Enfermería.'}</p></div>{isNurse&&<div className="welcome-actions"><button className="button button-secondary" onClick={()=>setForm('employee')}><Plus size={16}/> Colaborador</button><button className="button button-primary" onClick={()=>setForm('care')}><Plus size={16}/> Nueva atención</button></div>}</div>
+        {notice&&<div className="notice"><Check size={17}/><span>{notice}</span><button onClick={()=>setNotice('')}><X size={16}/></button></div>}
+        {error&&<div className="form-error global-error">{error}</div>}
+        {active==='Panel general'&&<><section className="stats-grid">
+          <Stat label="Colaboradores" value={employees.length} icon={Users} tone="mint"/>
+          <Stat label="Atenciones registradas" value={cares.length} icon={Stethoscope} tone="blue"/>
+          <Stat label="Productos en inventario" value={items.length} icon={Package} tone="violet"/>
+          <Stat label="Existencias disponibles" value={totalStock.toLocaleString('es-HN')} icon={Activity} tone="amber"/>
+        </section><section className="content-grid"><article className="panel"><div className="panel-heading"><div><h2>Últimas atenciones</h2><p>Registros recientes de enfermería</p></div><button className="text-button" onClick={()=>setActive('Atenciones')}>Ver registros <ChevronRight size={15}/></button></div><CareTable data={cares.slice(0,6)}/></article><aside className="right-column"><article className="panel quick-panel"><div className="panel-heading"><div><h2>Resumen de seguimiento</h2><p>Estado actual de los registros</p></div></div><div className="summary-line"><span>Accidentes laborales</span><b>{accidents.length}</b></div><div className="summary-line"><span>Referencias médicas</span><b>{referrals.length}</b></div><div className="summary-line"><span>Productos con stock bajo</span><b>{lowStock}</b></div></article><div className="tip-card"><ShieldCheck size={20}/><div><b>Información centralizada</b><p>Los registros se guardan en la base de datos de CayoSalud y se muestran según el acceso de cada usuario.</p></div></div></aside></section></>}
+        {active==='Atenciones'&&<PanelTable title="Atenciones de enfermería" subtitle="Consulta de registros de atención" action={isNurse?()=>setForm('care'):null} actionText="Nueva atención"><SearchBar value={search} onChange={setSearch}/><CareTable data={filteredCares}/></PanelTable>}
+        {active==='Colaboradores'&&<PanelTable title="Colaboradores" subtitle="Directorio de personal registrado" action={isNurse?()=>setForm('employee'):null} actionText="Agregar colaborador"><SearchBar value={search} onChange={setSearch}/><div className="table-wrap"><table><thead><tr><th>CÓDIGO</th><th>NOMBRE</th><th>PUESTO</th><th>DEPARTAMENTO</th><th>ESTADO</th></tr></thead><tbody>{filteredEmployees.map(e=><tr key={e.id}><td>{e.employee_code}</td><td><b>{e.full_name}</b><small>{e.identity_number||'Sin identidad registrada'}</small></td><td>{e.job_title||'—'}</td><td>{e.department||'—'}</td><td><span className="status status-ok">{e.record_status==='validated'?'Validado':e.record_status==='inactive'?'Inactivo':'Pendiente'}</span></td></tr>)}{!filteredEmployees.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
+        {active==='Inventario'&&<PanelTable title="Inventario médico" subtitle="Productos, lotes y fechas de vencimiento" action={isNurse?()=>setForm('item'):null} actionText="Nuevo producto"><div className="table-wrap"><table><thead><tr><th>PRODUCTO</th><th>LOTE</th><th>VENCIMIENTO</th><th>DISPONIBLE</th><th>UNIDAD</th></tr></thead><tbody>{items.map(i=>lots.filter(l=>l.item_id===i.id).map(l=><tr key={l.id}><td><b>{i.name}</b><small>{i.item_code||i.item_type}</small></td><td>{l.lot_code}</td><td>{dateLabel(l.expiry_date)}</td><td><b>{Number(l.quantity_available).toLocaleString('es-HN')}</b></td><td>{i.unit_of_measure}</td></tr>))}{!lots.length&&<Empty cols="5"/>}</tbody></table></div>{isNurse&&<div className="panel-foot"><span>Los lotes se ordenan por fecha de vencimiento (FEFO).</span><button onClick={()=>{setLotForm({item_id:items[0]?.id||'',lot_code:'',expiry_date:'',quantity_received:'',supplier:''});setForm('lot');}}>Registrar entrada de lote <ChevronRight size={15}/></button></div>}</PanelTable>}
+        {active==='Accidentes laborales'&&<PanelTable title="Accidentes laborales" subtitle="Registros de incidentes reportados"><div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO DE LESIÓN</th><th>ÁREA AFECTADA</th><th>TIEMPO PERDIDO</th></tr></thead><tbody>{accidents.map(a=><tr key={a.id}><td>{dateLabel(a.occurred_at)}</td><td>{a.employees?.full_name||'—'}</td><td>{a.injury_type||'—'}</td><td>{a.body_part_affected||'—'}</td><td>{a.lost_time?'Sí':'No'}</td></tr>)}{!accidents.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
+        {active==='Referencias médicas'&&<PanelTable title="Referencias médicas" subtitle="Seguimiento de referencias externas"><div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>DESTINO</th><th>MOTIVO</th><th>PRIORIDAD</th></tr></thead><tbody>{referrals.map(r=><tr key={r.id}><td>{dateLabel(r.referred_at)}</td><td>{r.employees?.full_name||'—'}</td><td>{r.destination_name}</td><td>{r.reason}</td><td>{r.urgency}</td></tr>)}{!referrals.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
+        {active==='Reportes'&&<PanelTable title="Resumen de registros" subtitle="Información general para revisión de Recursos Humanos"><div className="report-grid"><Stat label="Colaboradores" value={employees.length} icon={Users} tone="mint"/><Stat label="Atenciones" value={cares.length} icon={Stethoscope} tone="blue"/><Stat label="Accidentes" value={accidents.length} icon={AlertTriangle} tone="amber"/><Stat label="Referencias" value={referrals.length} icon={FileText} tone="violet"/></div><p className="muted-note">Los reportes muestran los registros existentes. No se incluyen datos de ejemplo.</p></PanelTable>}
+        <footer className="footer"><span>© {new Date().getFullYear()} CayoSalud · Agroindustrias Cayo Blanco</span><span>Información sincronizada con Supabase</span></footer>
+      </div>
+    </main>
+    {form&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setForm('');}}><section className="modal form-modal" role="dialog" aria-modal="true"><div className="modal-head"><div><span className="eyebrow">REGISTRO DE INFORMACIÓN</span><h2>{form==='employee'?'Nuevo colaborador':form==='care'?'Nueva atención':form==='item'?'Nuevo producto': 'Entrada de lote'}</h2><p>Completa los campos necesarios para guardar el registro.</p></div><button className="icon-button" onClick={()=>setForm('')}><X size={19}/></button></div>
+      {form==='employee'&&<form onSubmit={saveEmployee} className="form-grid"><Field label="Código de colaborador" value={employeeForm.employee_code} onChange={v=>setEmployeeForm({...employeeForm,employee_code:v})} required/><Field label="Identidad" value={employeeForm.identity_number} onChange={v=>setEmployeeForm({...employeeForm,identity_number:v})}/><Field label="Nombre completo" value={employeeForm.full_name} onChange={v=>setEmployeeForm({...employeeForm,full_name:v})} required wide/><Field label="Puesto" value={employeeForm.job_title} onChange={v=>setEmployeeForm({...employeeForm,job_title:v})}/><Field label="Departamento" value={employeeForm.department} onChange={v=>setEmployeeForm({...employeeForm,department:v})}/><Field label="Centro de trabajo" value={employeeForm.work_site} onChange={v=>setEmployeeForm({...employeeForm,work_site:v})} wide/><FormActions saving={saving} close={()=>setForm('')}/></form>}
+      {form==='care'&&<form onSubmit={saveCare} className="form-grid"><label className="field wide">Colaborador<select required value={careForm.employee_id} onChange={e=>setCareForm({...careForm,employee_id:e.target.value})}><option value="">Seleccionar colaborador</option>{employees.map(x=><option key={x.id} value={x.id}>{x.employee_code} · {x.full_name}</option>)}</select></label><label className="field">Tipo de atención<select value={careForm.care_type} onChange={e=>setCareForm({...careForm,care_type:e.target.value})}><option value="consultation">Consulta</option><option value="first_aid">Primeros auxilios</option><option value="curation">Curación</option><option value="follow_up">Seguimiento</option><option value="other">Otro</option></select></label><Field label="Fecha y hora" type="datetime-local" value={careForm.attended_at} onChange={v=>setCareForm({...careForm,attended_at:v})} required/><Field label="Motivo de atención" value={careForm.reason} onChange={v=>setCareForm({...careForm,reason:v})} wide/><Field label="Síntomas" value={careForm.symptoms} onChange={v=>setCareForm({...careForm,symptoms:v})} wide/><Field label="Valoración" value={careForm.assessment} onChange={v=>setCareForm({...careForm,assessment:v})} wide/><Field label="Tratamiento aplicado" value={careForm.treatment} onChange={v=>setCareForm({...careForm,treatment:v})} wide/><Field label="Recomendaciones" value={careForm.recommendations} onChange={v=>setCareForm({...careForm,recommendations:v})} wide/><FormActions saving={saving} close={()=>setForm('')}/></form>}
+      {form==='item'&&<form onSubmit={saveItem} className="form-grid"><Field label="Código" value={itemForm.item_code} onChange={v=>setItemForm({...itemForm,item_code:v})}/><label className="field">Tipo<select value={itemForm.item_type} onChange={e=>setItemForm({...itemForm,item_type:e.target.value})}><option value="medication">Medicamento</option><option value="medical_supply">Insumo médico</option><option value="equipment">Equipo</option><option value="other">Otro</option></select></label><Field label="Nombre del producto" value={itemForm.name} onChange={v=>setItemForm({...itemForm,name:v})} wide required/><Field label="Principio activo" value={itemForm.active_ingredient} onChange={v=>setItemForm({...itemForm,active_ingredient:v})}/><Field label="Concentración" value={itemForm.concentration} onChange={v=>setItemForm({...itemForm,concentration:v})}/><Field label="Presentación" value={itemForm.presentation} onChange={v=>setItemForm({...itemForm,presentation:v})}/><Field label="Unidad de medida" value={itemForm.unit_of_measure} onChange={v=>setItemForm({...itemForm,unit_of_measure:v})} required/><Field label="Stock mínimo" type="number" value={itemForm.minimum_stock} onChange={v=>setItemForm({...itemForm,minimum_stock:v})}/><FormActions saving={saving} close={()=>setForm('')}/></form>}
+      {form==='lot'&&<form onSubmit={saveLot} className="form-grid"><label className="field wide">Producto<select required value={lotForm.item_id} onChange={e=>setLotForm({...lotForm,item_id:e.target.value})}><option value="">Seleccionar producto</option>{items.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><Field label="Código de lote" value={lotForm.lot_code} onChange={v=>setLotForm({...lotForm,lot_code:v})} required/><Field label="Fecha de vencimiento" type="date" value={lotForm.expiry_date} onChange={v=>setLotForm({...lotForm,expiry_date:v})}/><Field label="Cantidad recibida" type="number" value={lotForm.quantity_received} onChange={v=>setLotForm({...lotForm,quantity_received:v})} required/><Field label="Proveedor" value={lotForm.supplier} onChange={v=>setLotForm({...lotForm,supplier:v})}/><FormActions saving={saving} close={()=>setForm('')}/></form>}
+    </section></div>}
+  </div>;
+}
+
+function Stat({label,value,icon:Icon,tone}){return <article className="stat-card"><div className="stat-top"><span>{label}</span><span className={`stat-icon ${tone}`}><Icon size={19}/></span></div><strong>{value}</strong><small>Información registrada</small></article>}
+function PanelTable({title,subtitle,action,actionText,children}){return <article className="panel"><div className="panel-heading"><div><h2>{title}</h2><p>{subtitle}</p></div>{action&&<button className="button button-primary" onClick={action}><Plus size={15}/>{actionText}</button>}</div><div className="section-content">{children}</div></article>}
+function SearchBar({value,onChange}){return <div className="search-box section-search"><Search size={17}/><input value={value} onChange={e=>onChange(e.target.value)} placeholder="Buscar por nombre, código o departamento…"/></div>}
+function CareTable({data}){return <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO</th><th>MOTIVO</th></tr></thead><tbody>{data.map(c=><tr key={c.id}><td>{dateLabel(c.attended_at)}</td><td><b>{c.employees?.full_name||'—'}</b><small>{c.employees?.employee_code||''}</small></td><td>{({consultation:'Consulta',first_aid:'Primeros auxilios',curation:'Curación',follow_up:'Seguimiento',other:'Otro'})[c.care_type]||c.care_type}</td><td>{c.reason||'—'}</td></tr>)}{!data.length&&<Empty cols="4"/>}</tbody></table></div>}
+function Empty({cols}){return <tr><td className="empty" colSpan={Number(cols)}>Todavía no hay registros.</td></tr>}
+function Field({label,value,onChange,type='text',required=false,wide=false}){return <label className={`field ${wide?'wide':''}`}>{label}<input type={type} value={value} onChange={e=>onChange(e.target.value)} required={required}/></label>}
+function FormActions({saving,close}){return <div className="modal-actions form-actions"><button type="button" className="button button-secondary" onClick={close}>Cancelar</button><button className="button button-primary" disabled={saving}>{saving?'Guardando…':'Guardar registro'}</button></div>}
 export default App;
