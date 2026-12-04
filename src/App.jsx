@@ -246,7 +246,10 @@ function App() {
     setSaving(false);
   }
   async function saveCare(e){
-    e.preventDefault(); setSaving(true); setError('');
+    e.preventDefault(); setError('');
+    const pulse=careForm.pulse_bpm===''?null:Number(careForm.pulse_bpm);
+    if(pulse!==null&&(!Number.isFinite(pulse)||pulse<20||pulse>250)){setError('La frecuencia cardíaca debe estar entre 20 y 250 latidos por minuto. Si no tienes el dato, deja el campo vacío.');return;}
+    setSaving(true);
     const payload={...careForm,recorded_by:session.user.id,attended_at:new Date(careForm.attended_at).toISOString(),patient_age:careForm.patient_age?Number(careForm.patient_age):null,temperature_c:careForm.temperature_c?Number(careForm.temperature_c):null,respiratory_rate:careForm.respiratory_rate?Number(careForm.respiratory_rate):null,pulse_bpm:careForm.pulse_bpm?Number(careForm.pulse_bpm):null,blood_glucose:careForm.blood_glucose?Number(careForm.blood_glucose):null,oxygen_saturation:careForm.oxygen_saturation?Number(careForm.oxygen_saturation):null,incapacity_days:careForm.incapacity_days?Number(careForm.incapacity_days):null,incapacity_type:careForm.incapacity_days?careForm.incapacity_type:null,incapacity_start:careForm.incapacity_days?careForm.incapacity_start||null:null,incapacity_end:careForm.incapacity_days?careForm.incapacity_end||null:null,accident_date:careForm.accident_date||null,referral_destination:careForm.referral_destination||null};
     Object.keys(payload).forEach(k=>{if(payload[k]==='')payload[k]=null;});
     const {data:careData,error}=await supabase.from('care_records').insert(payload).select('id').single();
@@ -340,7 +343,7 @@ function App() {
           <Field label="Presión arterial" value={careForm.blood_pressure} onChange={v=>setCareForm({...careForm,blood_pressure:v})}/>
           <Field label="Frecuencia respiratoria" type="number" value={careForm.respiratory_rate} onChange={v=>setCareForm({...careForm,respiratory_rate:v})}/>
           <Field label="Glucemia" type="number" value={careForm.blood_glucose} onChange={v=>setCareForm({...careForm,blood_glucose:v})}/>
-          <Field label="Frecuencia cardiaca" type="number" value={careForm.pulse_bpm} onChange={v=>setCareForm({...careForm,pulse_bpm:v})}/>
+          <Field label="Frecuencia cardíaca (lpm)" type="number" min="20" max="250" step="1" value={careForm.pulse_bpm} onChange={v=>setCareForm({...careForm,pulse_bpm:v})}/>
           <Field label="Saturación O₂ (%)" type="number" value={careForm.oxygen_saturation} onChange={v=>setCareForm({...careForm,oxygen_saturation:v})}/>
         </div>
         <div className="care-section-title">3. INCAPACIDAD · REMG.01</div>
@@ -360,6 +363,6 @@ function PanelTable({title,subtitle,action,actionText,children}){return <article
 function SearchBar({value,onChange}){return <div className="search-box section-search"><Search size={17}/><input value={value} onChange={e=>onChange(e.target.value)} placeholder="Buscar por nombre, código o departamento…"/></div>}
 function CareTable({data}){return <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO</th><th>MOTIVO</th></tr></thead><tbody>{data.map(c=><tr key={c.id}><td>{dateLabel(c.attended_at)}</td><td><b>{c.employees?.full_name||'—'}</b><small>{c.employees?.employee_code||''}</small></td><td>{({consultation:'Consulta',first_aid:'Primeros auxilios',curation:'Curación',follow_up:'Seguimiento',other:'Otro'})[c.care_type]||c.care_type}</td><td>{c.reason||'—'}</td></tr>)}{!data.length&&<Empty cols="4"/>}</tbody></table></div>}
 function Empty({cols}){return <tr><td className="empty" colSpan={Number(cols)}>Todavía no hay registros.</td></tr>}
-function Field({label,value,onChange,type='text',required=false,wide=false}){return <label className={`field ${wide?'wide':''}`}>{label}<input type={type} value={value} onChange={e=>onChange(e.target.value)} required={required}/></label>}
+function Field({label,value,onChange,type='text',required=false,wide=false,min,max,step}){return <label className={`field ${wide?'wide':''}`}>{label}<input type={type} value={value} onChange={e=>onChange(e.target.value)} required={required} min={min} max={max} step={step}/></label>}
 function FormActions({saving,close}){return <div className="modal-actions form-actions"><button type="button" className="button button-secondary" onClick={close}>Cancelar</button><button className="button button-primary" disabled={saving}>{saving?'Guardando…':'Guardar registro'}</button></div>}
 export default App;
