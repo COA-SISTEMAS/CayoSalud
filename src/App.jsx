@@ -44,22 +44,32 @@ function Login({ onLogin }) {
     setBusy(false);
   }
 
-  return <div className="login-screen"><div className="login-card">
-    <div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div>
-    <p className="eyebrow">SISTEMA DE SALUD OCUPACIONAL</p><h1>Bienvenido</h1><p className="login-copy">Ingresa con el usuario y PIN asignados.</p>
-    <form onSubmit={submit}>
-      <label>Usuario</label>
-      <select value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username">
-        <option value="ENFERMERIA">ENFERMERÍA</option>
-        <option value="RRHH">RECURSOS HUMANOS</option>
-      </select>
-      <label>PIN de acceso</label>
-      <input type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={e=>setPin(e.target.value.replace(/\\D/g,'').slice(0,8))} required minLength="8" maxLength="8" placeholder="Ingresa tu PIN de 8 dígitos"/>
-      {error&&<p className="form-error">{error}</p>}
-      <button className="button button-primary login-submit" disabled={busy||pin.length!==8}>{busy?'Ingresando…':'Iniciar sesión'}</button>
-    </form>
-    <div className="login-foot"><ShieldCheck size={15}/> Acceso privado para personal autorizado</div>
-  </div></div>;
+  return <div className="login-screen">
+    <div className="login-layout">
+      <section className="login-visual"><div className="visual-overlay"></div><div className="visual-content">
+        <div className="visual-brand"><span><HeartPulse size={25}/></span><b>CayoSalud</b></div>
+        <div className="visual-copy"><span className="visual-kicker">AGROINDUSTRIAS CAYO BLANCO</span>
+          <h2>Cuidamos la salud.<br/><em>Fortalecemos nuestro equipo.</em></h2>
+          <p>Un espacio para gestionar, registrar y dar seguimiento a la salud ocupacional de nuestros colaboradores.</p>
+          <div className="visual-points"><span><ShieldCheck size={17}/> Información protegida</span><span><Activity size={17}/> Atención y seguimiento</span></div>
+        </div><div className="visual-footer">SISTEMA DE ATENCIÓN Y CONTROL DE SALUD OCUPACIONAL</div>
+      </div></section>
+      <section className="login-side"><div className="login-card">
+        <div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div>
+        <p className="eyebrow">PORTAL DE ACCESO</p><h1>Bienvenido</h1><p className="login-copy">Ingresa con tus credenciales para continuar.</p>
+        <form onSubmit={submit}>
+          <label>Usuario</label><select value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username">
+            <option value="ENFERMERIA">ENFERMERÍA</option><option value="RRHH">RECURSOS HUMANOS</option>
+          </select>
+          <label>PIN de acceso</label><input type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={e=>setPin(e.target.value.replace(/\\D/g,'').slice(0,8))} required minLength="8" maxLength="8" placeholder="Ingresa tu PIN de 8 dígitos"/>
+          {error&&<p className="form-error">{error}</p>}
+          <button className="button button-primary login-submit" disabled={busy||pin.length!==8}>{busy?'Ingresando…':'Iniciar sesión'}</button>
+        </form>
+        <div className="login-foot"><ShieldCheck size={15}/> Acceso privado para personal autorizado</div>
+        <p className="login-copyright">© Agroindustrias Cayo Blanco · CayoSalud</p>
+      </div></section>
+    </div>
+  </div>;
 }
 function App() {
   const [session, setSession] = useState(null);
