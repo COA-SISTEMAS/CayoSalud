@@ -195,6 +195,7 @@ function App() {
   async function loadData(role = profile?.role) {
     setError('');
     const requests = [
+      supabase.from('incapacity_records').select('id,employee_id,care_record_id,issued_at,incapacity_type,start_date,end_date,days_granted,accident_date,diagnosis,employees(full_name,employee_code)').order('issued_at',{ascending:false}).limit(500),
       supabase.from('employees').select('id,employee_code,identity_number,full_name,job_title,department,work_site,record_status,hire_date').order('full_name'),
       supabase.from('care_records').select('id,employee_id,care_type,attended_at,location,patient_age,patient_sex,reason,symptoms,assessment,treatment,recommendations,temperature_c,blood_pressure,respiratory_rate,pulse_bpm,blood_glucose,oxygen_saturation,incapacity_days,employees(full_name,employee_code,identity_number,department,work_site)').order('attended_at',{ascending:false}).limit(500),
       role === 'nurse' ? supabase.from('inventory_items').select('id,item_code,name,item_type,active_ingredient,concentration,presentation,unit_of_measure,minimum_stock,active').eq('active',true).order('name') : Promise.resolve({data:[],error:null}),
@@ -205,7 +206,7 @@ function App() {
     const results = await Promise.all(requests);
     const failed = results.find(x => x.error);
     if (failed) { setError(failed.error.message); return; }
-    setEmployees(results[0].data||[]); setCares(results[1].data||[]); setItems(results[2].data||[]); setLots(results[3].data||[]); setAccidents(results[4].data||[]); setReferrals(results[5].data||[]);
+    setIncapacities(results[0].data||[]); setEmployees(results[1].data||[]); setCares(results[2].data||[]); setItems(results[3].data||[]); setLots(results[4].data||[]); setAccidents(results[5].data||[]); setReferrals(results[6].data||[]);
   }
   async function signOut(){await supabase.auth.signOut();}
   function normalizeHeader(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();}
@@ -245,7 +246,7 @@ function App() {
   }
   async function saveCare(e){
     e.preventDefault(); setSaving(true); setError('');
-    const payload={...careForm,recorded_by:session.user.id,attended_at:new Date(careForm.attended_at).toISOString(),patient_age:careForm.patient_age?Number(careForm.patient_age):null,temperature_c:careForm.temperature_c?Number(careForm.temperature_c):null,respiratory_rate:careForm.respiratory_rate?Number(careForm.respiratory_rate):null,pulse_bpm:careForm.pulse_bpm?Number(careForm.pulse_bpm):null,blood_glucose:careForm.blood_glucose?Number(careForm.blood_glucose):null,oxygen_saturation:careForm.oxygen_saturation?Number(careForm.oxygen_saturation):null,incapacity_days:careForm.incapacity_days?Number(careForm.incapacity_days):null};
+    const payload={...careForm,recorded_by:session.user.id,attended_at:new Date(careForm.attended_at).toISOString(),patient_age:careForm.patient_age?Number(careForm.patient_age):null,temperature_c:careForm.temperature_c?Number(careForm.temperature_c):null,respiratory_rate:careForm.respiratory_rate?Number(careForm.respiratory_rate):null,pulse_bpm:careForm.pulse_bpm?Number(careForm.pulse_bpm):null,blood_glucose:careForm.blood_glucose?Number(careForm.blood_glucose):null,oxygen_saturation:careForm.oxygen_saturation?Number(careForm.oxygen_saturation):null,incapacity_days:careForm.incapacity_days?Number(careForm.incapacity_days):null,incapacity_type:careForm.incapacity_days?careForm.incapacity_type:null,incapacity_start:careForm.incapacity_days?careForm.incapacity_start||null:null,incapacity_end:careForm.incapacity_days?careForm.incapacity_end||null:null,accident_date:careForm.accident_date||null,referral_destination:careForm.referral_destination||null};
     Object.keys(payload).forEach(k=>{if(payload[k]==='')payload[k]=null;});
     const {error}=await supabase.from('care_records').insert(payload);
     if(error)setError(error.message); else {setNotice('Atención registrada correctamente.');setForm('');setCareForm({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:localDateTime(),location:'',patient_age:'',patient_sex:'',temperature_c:'',blood_pressure:'',respiratory_rate:'',pulse_bpm:'',blood_glucose:'',oxygen_saturation:'',incapacity_days:''});await loadData();}
