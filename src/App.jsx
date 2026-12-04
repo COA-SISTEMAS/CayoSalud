@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import logoAsset from '../Logo.png';
 import {
@@ -114,34 +114,56 @@ function App() {
   const homeSection = isNurse ? 'Panel de Enfermería' : 'Panel de RR. HH.';
   useEffect(() => { if (profile) setActive(profile.role === 'nurse' ? 'Panel de Enfermería' : 'Panel de RR. HH.'); }, [profile?.role]);
 
+  const loadedUserRef = useRef(null);
+
   useEffect(() => {
-    // El listener de Supabase solo actualiza el estado de sesión.
-    // No ejecutar consultas a la base dentro de onAuthStateChange:
-    // puede mantener el bloqueo interno de Auth y provocar AbortError.
+    let alive = true;
+    // Recuperar explícitamente la sesión persistida al iniciar la aplicación.
+    // No depender exclusivamente del evento INITIAL_SESSION.
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!alive) return;
+      if (error) {
+        console.error('No se pudo recuperar la sesión:', error);
+        setError('No se pudo verificar la sesión. Recarga la aplicación e inténtalo de nuevo.');
+      }
+      setSession(data?.session ?? null);
+      setLoading(false);
+    }).catch((error) => {
+      if (!alive) return;
+      console.error('Error recuperando la sesión:', error);
+      setError('No se pudo verificar la sesión. Comprueba tu conexión.');
+      setLoading(false);
+    });
+
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
+      if (!alive) return;
+      setSession(next ?? null);
       if (!next) {
+        loadedUserRef.current = null;
         setProfile(null);
         clearData();
         setLoading(false);
       }
     });
-    return () => data?.subscription?.unsubscribe();
+    return () => {
+      alive = false;
+      data?.subscription?.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    let active = true;
     const userId = session?.user?.id;
-    if (!userId) {
-      if (!session) setLoading(false);
-      return () => { active = false; };
-    }
+    if (!userId || loadedUserRef.current === userId) return;
+    loadedUserRef.current = userId;
+    let active = true;
     setLoading(true);
     setError('');
-    // Se ejecuta después de que el callback de Auth haya terminado.
-    Promise.resolve().then(() => loadProfile(userId)).catch((err) => {
+    loadProfile(userId).catch((err) => {
       console.error('Error al cargar el perfil:', err);
-      if (active) setError('No se pudo cargar tu perfil. Comprueba la conexión e inténtalo de nuevo.');
+      if (active) {
+        loadedUserRef.current = null;
+        setError('No se pudo cargar tu perfil. Comprueba la conexión e inténtalo de nuevo.');
+      }
     }).finally(() => {
       if (active) setLoading(false);
     });
