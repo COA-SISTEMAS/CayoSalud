@@ -103,7 +103,9 @@ function App() {
   async function signOut(){await supabase.auth.signOut();}
   async function saveEmployee(e){
     e.preventDefault(); setSaving(true); setError('');
-    const {error}=await supabase.from('employees').insert({...employeeForm,created_by:session.user.id});
+    const cleanEmployee={...employeeForm,created_by:session.user.id};
+    ['identity_number','job_title','department','work_site'].forEach(k=>{if(!cleanEmployee[k])cleanEmployee[k]=null;});
+    const {error}=await supabase.from('employees').insert(cleanEmployee);
     if(error)setError(error.message); else {setNotice('Colaborador guardado correctamente.');setForm('');setEmployeeForm({employee_code:'',identity_number:'',full_name:'',job_title:'',department:'',work_site:''});await loadData();}
     setSaving(false);
   }
