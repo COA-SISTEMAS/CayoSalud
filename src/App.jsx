@@ -115,31 +115,38 @@ function App() {
   useEffect(() => { if (profile) setActive(profile.role === 'nurse' ? 'Panel de Enfermería' : 'Panel de RR. HH.'); }, [profile?.role]);
 
   useEffect(() => {
-    let mounted = true;
+    // El listener de Supabase solo actualiza el estado de sesión.
+    // No ejecutar consultas a la base dentro de onAuthStateChange:
+    // puede mantener el bloqueo interno de Auth y provocar AbortError.
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (!mounted) return;
       setSession(next);
-      if (next) {
-        Promise.resolve().then(() => loadProfile(next.user.id)).catch((err) => {
-          console.error('Error al cargar el perfil:', err);
-          if (mounted) setError('No se pudo cargar tu perfil. Comprueba la conexión e inténtalo de nuevo.');
-        });
-      } else {
+      if (!next) {
         setProfile(null);
         clearData();
+        setLoading(false);
       }
     });
-
-    // onAuthStateChange entrega INITIAL_SESSION al suscribirse.
-    // Usamos una sola vía para recuperar la sesión y evitar dos cargas simultáneas
-    // (getSession + INITIAL_SESSION), que pueden cancelar solicitudes entre sí.
-    setLoading(false);
-
-    return () => {
-      mounted = false;
-      data?.subscription?.unsubscribe();
-    };
+    return () => data?.subscription?.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const userId = session?.user?.id;
+    if (!userId) {
+      if (!session) setLoading(false);
+      return () => { active = false; };
+    }
+    setLoading(true);
+    setError('');
+    // Se ejecuta después de que el callback de Auth haya terminado.
+    Promise.resolve().then(() => loadProfile(userId)).catch((err) => {
+      console.error('Error al cargar el perfil:', err);
+      if (active) setError('No se pudo cargar tu perfil. Comprueba la conexión e inténtalo de nuevo.');
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [session?.user?.id]);
 
   async function loadProfile(userId) {
     // Roles vinculados a los UUID de las cuentas creadas en Supabase Auth.
