@@ -97,47 +97,47 @@ function App() {
 
   useEffect(() => {
     let mounted = true;
-    let authListener;
-    const timeout = new Promise((_, reject) =>
-      window.setTimeout(() => reject(new Error('La conexión con el servicio de acceso está tardando demasiado.')), 10000)
-    );
-
-    const initialize = async () => {
-      try {
-        const result = await Promise.race([supabase.auth.getSession(), timeout]);
-        if (!mounted) return;
-        const currentSession = result?.data?.session || null;
-        setSession(currentSession);
-        if (currentSession) {
-          await Promise.race([loadProfile(currentSession.user.id), timeout]);
-        }
-      } catch (err) {
-        console.error('Error al iniciar CayoSalud:', err);
-        if (mounted) setError(err?.message || 'No se pudo conectar con CayoSalud. Comprueba tu conexión e inténtalo de nuevo.');
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!mounted) return;
       setSession(next);
       if (next) {
         Promise.resolve().then(() => loadProfile(next.user.id)).catch((err) => {
           console.error('Error al cargar el perfil:', err);
-          if (mounted) setError('No se pudo cargar tu perfil. Cierra sesión e inténtalo de nuevo.');
+          if (mounted) setError('No se pudo cargar tu perfil. Comprueba la conexión e inténtalo de nuevo.');
         });
       } else {
         setProfile(null);
         clearData();
       }
     });
-    authListener = data?.subscription;
-    initialize();
+
+    // La pantalla de acceso se muestra inmediatamente; la conexión con Supabase
+    // se comprueba en segundo plano para que nunca bloquee la carga de la aplicación.
+    setLoading(false);
+    supabase.auth.getSession().then(async ({ data: authData, error: authError }) => {
+      if (!mounted) return;
+      if (authError) {
+        console.error('No se pudo comprobar la sesión:', authError);
+        setError('No se pudo comprobar la sesión. Puedes intentar iniciar sesión nuevamente.');
+        return;
+      }
+      if (authData?.session) {
+        setSession(authData.session);
+        try {
+          await loadProfile(authData.session.user.id);
+        } catch (err) {
+          console.error('Error al recuperar el perfil:', err);
+          if (mounted) setError('No se pudo recuperar tu perfil. Inténtalo de nuevo.');
+        }
+      }
+    }).catch((err) => {
+      console.error('Error de conexión con Supabase:', err);
+      if (mounted) setError('No se pudo conectar con el servicio. Comprueba tu conexión a internet.');
+    });
 
     return () => {
       mounted = false;
-      authListener?.unsubscribe();
+      data?.subscription?.unsubscribe();
     };
   }, []);
 
