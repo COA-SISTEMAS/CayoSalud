@@ -269,9 +269,9 @@ const [itemForm, setItemForm] = useState({item_code:'',name:'',item_type:'medica
   function parseInventoryDate(value){
     if(!value)return null;
     const v=String(value).trim();
-    let m=v.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+    let m=v.match(/^(\d{1,2})[\\/-](\d{1,2})[\\/-](\d{4})$/);
     if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
-    m=v.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+    m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
     const d=new Date(v);return Number.isNaN(d.getTime())?null:d.toISOString().slice(0,10);
   }
