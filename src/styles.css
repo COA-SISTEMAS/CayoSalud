@@ -132,3 +132,52 @@ html,body,#root,.app-shell,.main{max-width:100%;overflow-x:clip}
   .table-wrap tbody tr:has(td.empty) td{display:block;text-align:center}
   .table-wrap tbody tr:has(td.empty) td::before{content:none}
 }
+
+
+/* Expediente integral del colaborador */
+.brand-mark img{width:100%;height:100%;padding:4px;object-fit:contain;border-radius:9px}
+.visual-brand>span{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#fff;padding:4px;overflow:hidden}
+.visual-brand>span img{width:100%;height:100%;object-fit:contain}
+.employee-dossier{margin:18px 0 8px;padding:17px;border:1px solid #e3ebe6;border-radius:14px;background:#fff;box-shadow:0 5px 20px rgba(18,60,53,.045);min-width:0}
+.dossier-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #edf1ef}
+.dossier-head h2{margin:5px 0 4px;font:800 20px Manrope,sans-serif;color:#173f36}
+.dossier-head p{margin:0;color:#71817c;font-size:11px;overflow-wrap:anywhere}
+.dossier-profile{display:flex;gap:13px;align-items:flex-start;padding:16px 0}
+.dossier-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;background:#e6f2eb;color:#176b56;font:800 15px Manrope,sans-serif}
+.dossier-facts{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.dossier-facts>div{display:grid;gap:4px;min-width:0}
+.dossier-facts small{font-size:9px;color:#85948d}
+.dossier-facts b{font-size:11px;color:#30483e;overflow-wrap:anywhere}
+.dossier-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:4px 0 20px}
+.dossier-counts>div{padding:12px 9px;border:1px solid #e8efeb;border-radius:10px;background:#f9fbfa;display:grid;gap:4px;text-align:center}
+.dossier-counts b{font:800 20px Manrope,sans-serif;color:#176b56}
+.dossier-counts span{font-size:9px;color:#73837b}
+.dossier-section-head h3{margin:0;font:800 14px Manrope,sans-serif;color:#25483c}
+.dossier-section-head p{margin:4px 0 12px;font-size:10px;color:#829087}
+.dossier-timeline{display:grid;gap:0}
+.dossier-event{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;position:relative;padding:0 0 14px}
+.dossier-event:not(:last-child):before{content:"";position:absolute;left:6px;top:13px;bottom:-1px;width:1px;background:#dce8e1}
+.dossier-event-mark{width:13px;height:13px;border-radius:50%;border:3px solid #fff;background:#3b8b70;box-shadow:0 0 0 1px #b7d7c7;z-index:1;margin-top:2px}
+.dossier-event-mark.incap{background:#bd8a38;box-shadow:0 0 0 1px #ead7b2}
+.dossier-event-mark.accident{background:#c45b50;box-shadow:0 0 0 1px #ecc7c2}
+.dossier-event-mark.ref{background:#4d7fa4;box-shadow:0 0 0 1px #c4d8e6}
+.dossier-event-body{min-width:0;padding:10px 12px;border:1px solid #edf1ef;border-radius:10px;background:#fff}
+.dossier-event-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.dossier-event-top b{font-size:10px;color:#176b56}
+.dossier-event-top time{font-size:9px;color:#839189;white-space:nowrap}
+.dossier-event-body>strong{display:block;font-size:12px;color:#2e4038;overflow-wrap:anywhere}
+.dossier-event-body p{margin:4px 0 0;font-size:10px;color:#77857e;line-height:1.45;overflow-wrap:anywhere}
+.dossier-empty{display:grid;justify-items:center;gap:7px;padding:28px 12px;border:1px dashed #dce8e1;border-radius:11px;color:#7b8c83;text-align:center}
+.dossier-empty svg{color:#4b967a}.dossier-empty b{font-size:12px;color:#405b4e}.dossier-empty span{font-size:10px}
+@media(max-width:760px){
+ .employee-dossier{padding:14px;margin-top:14px}
+ .dossier-head{align-items:flex-start}
+ .dossier-head h2{font-size:17px}
+ .dossier-head .button{min-height:40px;padding:8px 10px}
+ .dossier-profile{gap:10px}
+ .dossier-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .dossier-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .dossier-counts>div{padding:10px 7px}
+ .dossier-event-top{align-items:flex-start;flex-direction:column;gap:3px}
+}
+@media(min-width:761px) and (max-width:1024px){.dossier-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
