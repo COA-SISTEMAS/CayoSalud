@@ -292,7 +292,7 @@ function App() {
   return <div className="app-shell">
     {mobileOpen&&<button className="mobile-scrim" aria-label="Cerrar menú" onClick={()=>setMobileOpen(false)}/>}
     <aside className={`sidebar ${mobileOpen?'sidebar-open':''}`}>
-      <div className="brand"><div className="brand-mark"><img src={logoAsset} alt="Agroindustrias Cayo Blanco"/></div><div><strong>CayoSalud</strong><span>AGROINDUSTRIAS CAYO BLANCO</span></div><button className="icon-button close-menu" onClick={()=>setMobileOpen(false)}><X size={19}/></button></div>
+      <div className="brand"><div className="brand-mark" style={{width:39,minWidth:39,height:39,flex:"0 0 39px",overflow:"hidden",display:"grid",placeItems:"center"}}><img src={logoAsset} alt="Agroindustrias Cayo Blanco" style={{display:"block",width:"100%",height:"100%",maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}}/></div><div><strong>CayoSalud</strong><span>AGROINDUSTRIAS CAYO BLANCO</span></div><button className="icon-button close-menu" onClick={()=>setMobileOpen(false)}><X size={19}/></button></div>
       <div className="workspace"><span className="workspace-dot"/> Sistema conectado <span className="connection-dot"/></div>
       <nav className="nav"><p className="nav-heading">{isNurse ? "GESTIÓN DE ENFERMERÍA" : "GESTIÓN ADMINISTRATIVA"}</p>
         {visibleSections.map(s=>{const Icon=s.icon;return <button key={s.label} className={`nav-link ${active===s.label?'active':''}`} onClick={()=>{setActive(s.label);setSearch('');setMobileOpen(false);}}><Icon size={18}/><span>{s.label}</span>{active===s.label&&<span className="active-dot"/>}</button>;})}
