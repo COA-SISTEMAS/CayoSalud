@@ -346,12 +346,13 @@ function App() {
         <Field label="Tratamiento aplicado" value={careForm.treatment} onChange={v=>setCareForm({...careForm,treatment:v})} wide/>
         <Field label="Recomendaciones" value={careForm.recommendations} onChange={v=>setCareForm({...careForm,recommendations:v})} wide/>
         <div className="care-vitals"><div className="care-section-title">SIGNOS VITALES Y MEDICIONES</div>
-          <Field label="Temperatura (°C)" type="number" value={careForm.temperature_c} onChange={v=>setCareForm({...careForm,temperature_c:v})}/>
-          <Field label="Presión arterial" value={careForm.blood_pressure} onChange={v=>setCareForm({...careForm,blood_pressure:v})}/>
-          <Field label="Frecuencia respiratoria" type="number" value={careForm.respiratory_rate} onChange={v=>setCareForm({...careForm,respiratory_rate:v})}/>
-          <Field label="Glucemia" type="number" value={careForm.blood_glucose} onChange={v=>setCareForm({...careForm,blood_glucose:v})}/>
-          <Field label="Frecuencia cardíaca (lpm)" type="number" min="20" max="250" step="1" value={careForm.pulse_bpm} onChange={v=>setCareForm({...careForm,pulse_bpm:v})}/>
-          <Field label="Saturación O₂ (%)" type="number" value={careForm.oxygen_saturation} onChange={v=>setCareForm({...careForm,oxygen_saturation:v})}/>
+          <Field label="Temperatura (°C)" type="number" placeholder="Ej.: 36.5" value={careForm.temperature_c} onChange={v=>setCareForm({...careForm,temperature_c:v})}/>
+          <Field label="Presión arterial (mmHg)" placeholder="Ej.: 120/80" value={careForm.blood_pressure} onChange={v=>setCareForm({...careForm,blood_pressure:v})}/>
+          <Field label="Frecuencia respiratoria (rpm)" type="number" placeholder="Ej.: 16" value={careForm.respiratory_rate} onChange={v=>setCareForm({...careForm,respiratory_rate:v})}/>
+          <Field label="Glucemia (mg/dL)" type="number" placeholder="Ej.: 90" value={careForm.blood_glucose} onChange={v=>setCareForm({...careForm,blood_glucose:v})}/>
+          <Field label="Frecuencia cardíaca (lpm)" type="number" min="20" max="250" step="1" placeholder="Ej.: 75" value={careForm.pulse_bpm} onChange={v=>setCareForm({...careForm,pulse_bpm:v})}/>
+          <Field label="Saturación O₂ (%)" type="number" placeholder="Ej.: 98" value={careForm.oxygen_saturation} onChange={v=>setCareForm({...careForm,oxygen_saturation:v})}/>
+          <p className="vitals-help">Ejemplos orientativos para mostrar el formato de ingreso, no son datos del paciente. Registra únicamente valores medidos con el equipo correspondiente; si no se midió, deja el campo vacío. En glucemia, indica en observaciones si fue en ayunas o después de comer.</p>
         </div>
         <div className="care-section-title">3. INCAPACIDAD · REMG.01</div>
         <label className="field wide">¿Se procedió a incapacidad?<select value={careForm.incapacity_days?'yes':'no'} onChange={e=>setCareForm({...careForm,incapacity_days:e.target.value==='yes'?'1':'',incapacity_start:e.target.value==='yes'?careForm.attended_at.slice(0,10):'',incapacity_end:''})}><option value="no">No</option><option value="yes">Sí</option></select></label>
@@ -427,6 +428,6 @@ function EmployeeDossier({employee,cares,incapacities,accidents,referrals,onClos
 }
 function CareTable({data}){return <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO</th><th>MOTIVO</th><th>REPORTE</th></tr></thead><tbody>{data.map(c=><tr key={c.id}><td data-label="Fecha">{dateLabel(c.attended_at)}</td><td data-label="Colaborador"><b>{c.employees?.full_name||'—'}</b><small>{c.employees?.employee_code||''}</small></td><td data-label="Tipo">{({consultation:'Consulta',first_aid:'Primeros auxilios',curation:'Curación',follow_up:'Seguimiento',other:'Otro'})[c.care_type]||c.care_type}</td><td data-label="Motivo">{c.reason||'—'}</td><td data-label="Reporte"><button type="button" className="text-button" onClick={()=>printCareReport(c,'ihss')}>Imprimir REMG.02</button>{c.incapacity_days>0&&<button type="button" className="text-button" onClick={()=>printCareReport(c,'incapacity')}>Imprimir REMG.01</button>}{c.referral_destination==='hospital_san_francisco'&&<button type="button" className="text-button" onClick={()=>printCareReport(c,'emergency')}>Imprimir REMG.07</button>}</td></tr>)}{!data.length&&<Empty cols="5"/>}</tbody></table></div>}
 function Empty({cols}){return <tr><td className="empty" colSpan={Number(cols)}>Todavía no hay registros.</td></tr>}
-function Field({label,value,onChange,type='text',required=false,wide=false,min,max,step}){return <label className={`field ${wide?'wide':''}`}>{label}<input type={type} value={value} onChange={e=>onChange(e.target.value)} required={required} min={min} max={max} step={step}/></label>}
+function Field({label,value,onChange,type='text',required=false,wide=false,min,max,step,placeholder=''}){return <label className={`field ${wide?'wide':''}`}>{label}<input type={type} value={value} onChange={e=>onChange(e.target.value)} required={required} min={min} max={max} step={step} placeholder={placeholder}/></label>}
 function FormActions({saving,close}){return <div className="modal-actions form-actions"><button type="button" className="button button-secondary" onClick={close}>Cancelar</button><button className="button button-primary" disabled={saving}>{saving?'Guardando…':'Guardar registro'}</button></div>}
 export default App;
