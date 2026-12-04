@@ -93,6 +93,7 @@ function App() {
   const [lots, setLots] = useState([]);
   const [accidents, setAccidents] = useState([]);
   const [referrals, setReferrals] = useState([]);
+  const [incapacities, setIncapacities] = useState([]);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState('');
@@ -101,7 +102,7 @@ function App() {
   const [importFileName, setImportFileName] = useState('');
   const [importBusy, setImportBusy] = useState(false);
   const [employeeForm, setEmployeeForm] = useState({employee_code:'',identity_number:'',full_name:'',job_title:'',department:'',work_site:''});
-  const [careForm, setCareForm] = useState({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:localDateTime(),location:'',patient_age:'',patient_sex:'',temperature_c:'',blood_pressure:'',respiratory_rate:'',pulse_bpm:'',blood_glucose:'',oxygen_saturation:'',incapacity_days:''});
+  const [careForm, setCareForm] = useState({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:localDateTime(),location:'Cayo Blanco',patient_age:'',patient_sex:'',temperature_c:'',blood_pressure:'',respiratory_rate:'',pulse_bpm:'',blood_glucose:'',oxygen_saturation:'',incapacity_days:''});
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [selectedCare, setSelectedCare] = useState(null);
   const [itemForm, setItemForm] = useState({item_code:'',name:'',item_type:'medication',active_ingredient:'',concentration:'',presentation:'',unit_of_measure:'unidades',minimum_stock:'0'});
@@ -191,7 +192,7 @@ function App() {
       setError('El acceso está habilitado, pero hubo un problema al cargar los datos: ' + (err?.message || 'error desconocido'));
     }
   }
-  function clearData(){setEmployees([]);setCares([]);setItems([]);setLots([]);setAccidents([]);setReferrals([]);}
+  function clearData(){setEmployees([]);setCares([]);setItems([]);setLots([]);setAccidents([]);setReferrals([]);setIncapacities([]);}
   async function loadData(role = profile?.role) {
     setError('');
     const requests = [
