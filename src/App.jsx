@@ -61,7 +61,7 @@ function Login({ onLogin }) {
           <label>Usuario</label><select value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username">
             <option value="ENFERMERIA">ENFERMERÍA</option><option value="RRHH">RECURSOS HUMANOS</option>
           </select>
-          <label>PIN de acceso</label><input type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={e=>setPin(e.target.value.replace(/\\D/g,'').slice(0,8))} required minLength="8" maxLength="8" placeholder="Ingresa tu PIN de 8 dígitos"/>
+          <label>PIN de acceso</label><input type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,8))} required minLength="8" maxLength="8" placeholder="Ingresa tu PIN de 8 dígitos"/>
           {error&&<p className="form-error">{error}</p>}
           <button className="button button-primary login-submit" disabled={busy||pin.length!==8}>{busy?'Ingresando…':'Iniciar sesión'}</button>
         </form>
