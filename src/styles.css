@@ -10,3 +10,29 @@
 @media(max-width:760px){.login-card{padding:25px 21px}.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr}.field.wide,.form-actions{grid-column:auto}.form-actions{display:flex}.role-pill{display:none}.form-modal{max-height:94vh;padding:18px}}
 
 .login-methods{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:#f2f6f3;border-radius:9px;margin:18px 0 16px}.login-methods button{border:0;background:transparent;border-radius:7px;padding:10px 6px;color:#72847a;font-size:10px;font-weight:700;cursor:pointer}.login-methods button.selected{background:#fff;color:#23664d;box-shadow:0 1px 4px #173d3318}.form-success{font-size:11px;color:#24724e;background:#edf8f0;border-radius:7px;padding:10px;margin:12px 0}.login-back{display:block;border:0;background:transparent;color:#477b62;font-size:11px;margin:12px auto 0;cursor:pointer}
+
+/* Rediseño profesional de acceso CayoSalud */
+.login-screen{display:block;min-height:100vh;padding:0;background:#f4f8f7}
+.login-layout{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(420px,.88fr);background:#fff}
+.login-visual{position:relative;min-height:100vh;overflow:hidden;background-image:linear-gradient(115deg,rgba(7,43,53,.82),rgba(12,88,91,.48)),url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1800&q=85');background-position:center;background-size:cover;color:#fff}
+.visual-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,35,45,.12),rgba(4,35,45,.52))}
+.visual-content{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding:48px clamp(32px,6vw,92px) 32px}
+.visual-brand{display:flex;align-items:center;gap:12px;font:800 24px Manrope,sans-serif;letter-spacing:-.5px}
+.visual-brand span{width:45px;height:45px;display:grid;place-items:center;border-radius:14px;background:#ffffff20;border:1px solid #ffffff45;color:#fff;backdrop-filter:blur(8px)}
+.visual-copy{max-width:620px;margin:auto 0}.visual-kicker{font-size:10px;font-weight:700;letter-spacing:2px;color:#b7eee1}
+.visual-copy h2{font:800 clamp(34px,4vw,57px)/1.12 Manrope,sans-serif;letter-spacing:-1.8px;margin:20px 0}
+.visual-copy h2 em{font-style:normal;color:#8ce1c7}.visual-copy p{max-width:480px;color:#e1efec;font-size:15px;line-height:1.8}
+.visual-points{display:flex;flex-wrap:wrap;gap:20px;margin-top:30px}.visual-points span{display:flex;align-items:center;gap:9px;color:#eaf8f4;font-size:12px}
+.visual-footer{font-size:9px;letter-spacing:1.5px;color:#d1e8e3}
+.login-side{display:grid;place-items:center;padding:40px 32px;background:linear-gradient(145deg,#fbfdfc,#f1f7f5)}
+.login-side .login-card{width:min(100%,420px);border:0;border-radius:0;padding:18px 12px;background:transparent;box-shadow:none}
+.login-side .login-brand{margin-bottom:42px}.login-side .login-brand>span{background:#e3f4ed;color:#13775e;width:50px;height:50px;border-radius:15px}
+.login-side .eyebrow{color:#26836b}.login-side .login-card h1{font-size:34px;letter-spacing:-1px;margin:10px 0 7px}
+.login-side .login-copy{font-size:13px;margin-bottom:29px}.login-side .login-card form label{font-size:11px;margin:17px 0 8px}
+.login-side .login-card select,.login-side .login-card input{height:49px;border:1px solid #dce9e4;border-radius:10px;padding:0 14px;background:#fff;font-size:13px;transition:border .2s,box-shadow .2s}
+.login-side .login-card select:focus,.login-side .login-card input:focus{border-color:#51a98b;box-shadow:0 0 0 3px #51a98b20;outline:0}
+.login-side .login-submit{height:49px;border-radius:10px;margin-top:23px;font-size:13px;background:linear-gradient(105deg,#149b8e,#12617b);box-shadow:0 8px 18px #126c702b}
+.login-side .login-submit:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.login-side .login-foot{margin-top:28px;padding-top:20px;color:#748b82;font-size:10px}.login-copyright{text-align:center;color:#a0ada7;font-size:9px;margin:30px 0 0}
+@media(max-width:900px){.login-layout{grid-template-columns:minmax(0,1fr) minmax(360px,.9fr)}.visual-content{padding:35px 32px 25px}.visual-copy h2{font-size:38px}}
+@media(max-width:680px){.login-layout{grid-template-columns:1fr}.login-visual{min-height:245px}.visual-content{min-height:245px;padding:24px 25px 20px}.visual-brand{font-size:20px}.visual-copy{margin:30px 0 0}.visual-copy h2{font-size:27px;margin:10px 0}.visual-copy p,.visual-points,.visual-footer{display:none}.login-side{padding:25px 22px 35px}.login-side .login-card{padding:8px 0}.login-side .login-brand{margin-bottom:32px}}
