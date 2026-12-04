@@ -142,10 +142,21 @@ function App() {
   }, []);
 
   async function loadProfile(userId) {
-    const { data, error } = await supabase.from('app_profiles').select('display_name,role,active').eq('user_id',userId).maybeSingle();
-    if (error || !data || !data.active) { setProfile(null); return; }
-    setProfile(data);
-    await loadData(data.role);
+    const { data, error } = await supabase.rpc('get_my_app_profile');
+    if (error) {
+      console.error('No se pudo consultar el perfil:', error);
+      setProfile(null);
+      setError('No se pudo verificar el perfil de acceso. Cierra sesión e inténtalo de nuevo.');
+      return;
+    }
+    const currentProfile = Array.isArray(data) ? data[0] : data;
+    if (!currentProfile || !currentProfile.active) {
+      setProfile(null);
+      setError('La cuenta inició sesión, pero no tiene un perfil activo asignado.');
+      return;
+    }
+    setProfile(currentProfile);
+    await loadData(currentProfile.role);
   }
   function clearData(){setEmployees([]);setCares([]);setItems([]);setLots([]);setAccidents([]);setReferrals([]);}
   async function loadData(role = profile?.role) {
