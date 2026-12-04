@@ -278,7 +278,7 @@ function App() {
   const filteredCares=useMemo(()=>cares.filter(c=>[c.employees?.full_name,c.employees?.employee_code,c.care_type,c.reason].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[cares,search]);
   const title=active;
   if(loading)return <div className="loading-screen">Cargando CayoSalud…</div>;
-  if(!session)return <Login onLogin={async()=>{const {data}=await supabase.auth.getSession();setSession(data.session);if(data.session)await loadProfile(data.session.user.id);}}/>;
+  if(!session)return <Login onLogin={()=>{}}/>;
   if(!profile)return <div className="login-screen"><div className="login-card"><div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div><h1>Acceso pendiente</h1><p className="login-copy">Tu cuenta inició sesión, pero todavía no tiene un perfil activo asignado. Solicita a la persona responsable que te habilite como Enfermería o Recursos Humanos.</p><button className="button button-secondary login-submit" onClick={signOut}>Cerrar sesión</button></div></div>;
 
   return <div className="app-shell">
