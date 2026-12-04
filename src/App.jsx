@@ -143,24 +143,21 @@ function App() {
 
   async function loadProfile(userId) {
     try {
-      // Primero consulta el perfil asociado al UUID real devuelto por Auth.
-      const { data, error } = await supabase
-        .from('app_profiles')
-        .select('user_id,display_name,role,active')
-        .eq('user_id', userId)
-        .maybeSingle();
-
+      // La función SECURITY DEFINER devuelve el perfil del usuario autenticado
+      // sin depender de políticas RLS que puedan bloquear la lectura de su fila.
+      const { data, error } = await supabase.rpc('get_my_app_profile');
       if (error) throw error;
-      if (!data || data.active !== true) {
-        console.error('Perfil no encontrado o inactivo para el usuario autenticado:', userId, data);
+      const currentProfile = Array.isArray(data) ? data[0] : data;
+      if (!currentProfile || currentProfile.active !== true) {
+        console.error('No existe perfil activo para el usuario autenticado:', userId, data);
         setProfile(null);
         setError('La cuenta inició sesión, pero no se encontró un perfil activo para este usuario.');
         return;
       }
 
       setError('');
-      setProfile(data);
-      await loadData(data.role);
+      setProfile(currentProfile);
+      await loadData(currentProfile.role);
     } catch (err) {
       console.error('Error al consultar el perfil de CayoSalud:', err);
       setProfile(null);
