@@ -216,11 +216,12 @@ function App() {
     try{
       const workbook=XLSX.read(await file.arrayBuffer(),{type:'array'});
       const rows=XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{header:1,defval:'',raw:false});
-      const headerIndex=rows.findIndex(row=>{const h=row.map(normalizeHeader);return h.includes('CODIGO')&&h.includes('IDENTIDAD')&&h.includes('NOMBRE');});
+      const headerIndex=rows.findIndex(row=>{const h=row.map(normalizeHeader);return (h.includes('CODIGO')||h.includes('CODE'))&&(h.includes('IDENTIDAD')||h.includes('IDENTITY'))&&(h.includes('NOMBRE')||h.includes('NAME'));});
       if(headerIndex<0)throw new Error('No se encontraron las columnas CODIGO, IDENTIDAD y NOMBRE en la primera hoja.');
       const headers=rows[headerIndex].map(normalizeHeader);
-      const indexes={code:headers.indexOf('CODIGO'),identity:headers.indexOf('IDENTIDAD'),name:headers.indexOf('NOMBRE')};
-      const parsed=rows.slice(headerIndex+1).map(row=>({employee_code:String(row[indexes.code]??'').trim(),identity_number:String(row[indexes.identity]??'').trim(),full_name:String(row[indexes.name]??'').trim()})).filter(x=>x.employee_code&&x.identity_number&&x.full_name);
+      const find=(...names)=>names.map(n=>headers.indexOf(n)).find(i=>i>=0)??-1;
+      const indexes={code:find('CODIGO','CODE'),identity:find('IDENTIDAD','IDENTITY'),name:find('NOMBRE','NAME'),position:find('PUESTO','POSITION','JOB TITLE'),department:find('DEPARTAMENTO','DEPARTMENT'),division:find('DIVISION','DIVISIÓN'),workSite:find('FINCA','WORK SITE','WORK_SITE')};
+      const parsed=rows.slice(headerIndex+1).map(row=>({employee_code:String(row[indexes.code]??'').trim(),identity_number:String(row[indexes.identity]??'').trim(),full_name:String(row[indexes.name]??'').trim(),job_title:indexes.position>=0?String(row[indexes.position]??'').trim():null,department:indexes.department>=0?String(row[indexes.department]??'').trim():null,work_site:indexes.workSite>=0?String(row[indexes.workSite]??'').trim():(indexes.department>=0?String(row[indexes.department]??'').trim():null)})).filter(x=>x.employee_code&&x.identity_number&&x.full_name);
       if(!parsed.length)throw new Error('No se encontraron colaboradores completos.');
       const seenCodes=new Set(),seenIds=new Set(),unique=[];let repeated=0;
       parsed.forEach(x=>{if(seenCodes.has(x.employee_code)||seenIds.has(x.identity_number)){repeated++;return;}seenCodes.add(x.employee_code);seenIds.add(x.identity_number);unique.push(x);});
@@ -232,9 +233,10 @@ function App() {
     try{
       const {data:existing,error:readError}=await supabase.from('employees').select('employee_code,identity_number');if(readError)throw readError;
       const codes=new Set((existing||[]).map(x=>String(x.employee_code||''))),ids=new Set((existing||[]).map(x=>String(x.identity_number||'')));
-      const fresh=importPreview.rows.filter(x=>!codes.has(x.employee_code)&&!ids.has(x.identity_number));const skipped=importPreview.rows.length-fresh.length;let inserted=0;
+      const fresh=importPreview.rows.filter(x=>!codes.has(x.employee_code)&&!ids.has(x.identity_number));const existingByCode=new Map((existing||[]).map(x=>[String(x.employee_code||''),x]));const skipped=importPreview.rows.length-fresh.length;let inserted=0,updated=0;
+      for(const row of importPreview.rows){const match=existingByCode.get(row.employee_code);if(match&&(row.department||row.work_site||row.job_title)){const patch={};if(row.department)patch.department=row.department;if(row.work_site)patch.work_site=row.work_site;if(row.job_title)patch.job_title=row.job_title;if(Object.keys(patch).length){const {error}=await supabase.from('employees').update(patch).eq('employee_code',row.employee_code);if(error)throw error;updated++;}}}
       for(let i=0;i<fresh.length;i+=100){const batch=fresh.slice(i,i+100).map(x=>({...x,record_status:'pending_validation',created_by:session.user.id}));const {data,error}=await supabase.from('employees').insert(batch).select('id');if(error)throw error;inserted+=data?.length||batch.length;}
-      await loadData();setImportPreview(null);setImportFileName('');setForm('');setNotice('Importación completada: '+inserted+' colaboradores agregados y '+skipped+' omitidos por código o identidad ya registrados.');
+      await loadData();setImportPreview(null);setImportFileName('');setForm('');setNotice('Importación completada: '+inserted+' colaboradores agregados, '+updated+' registros existentes actualizados con departamento/finca y '+skipped+' omitidos por código o identidad.');
     }catch(err){setError('No se completó la importación: '+(err?.message||'error desconocido'));}finally{setImportBusy(false);}
   }
   async function saveEmployee(e){
