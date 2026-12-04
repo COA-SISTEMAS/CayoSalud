@@ -119,7 +119,7 @@ function App() {
   }
   async function saveItem(e){
     e.preventDefault(); setSaving(true); setError('');
-    const payload={...itemForm,minimum_stock:Number(itemForm.minimum_stock)};
+    const payload={...itemForm,item_code:itemForm.item_code||null,minimum_stock:Number(itemForm.minimum_stock)};
     const {data,error}=await supabase.from('inventory_items').insert(payload).select('id').single();
     if(error)setError(error.message); else {setNotice('Producto registrado. Ahora agrega su primer lote.');setForm('lot');setLotForm({...lotForm,item_id:data.id});setItemForm({item_code:'',name:'',item_type:'medication',active_ingredient:'',concentration:'',presentation:'',unit_of_measure:'unidades',minimum_stock:'0'});await loadData();}
     setSaving(false);
@@ -150,7 +150,7 @@ function App() {
       <div className="brand"><div className="brand-mark"><HeartPulse size={22}/></div><div><strong>CayoSalud</strong><span>AGROINDUSTRIAS CAYO BLANCO</span></div><button className="icon-button close-menu" onClick={()=>setMobileOpen(false)}><X size={19}/></button></div>
       <div className="workspace"><span className="workspace-dot"/> Sistema conectado <span className="connection-dot"/></div>
       <nav className="nav"><p className="nav-heading">MENÚ PRINCIPAL</p>
-        {sections.filter(s=>isNurse||!['Atenciones','Accidentes laborales','Referencias médicas'].includes(s.label)).map(s=>{const Icon=s.icon;return <button key={s.label} className={`nav-link ${active===s.label?'active':''}`} onClick={()=>{setActive(s.label);setSearch('');setMobileOpen(false);}}><Icon size={18}/><span>{s.label}</span>{active===s.label&&<span className="active-dot"/>}</button>;})}
+        {sections.map(s=>{const Icon=s.icon;return <button key={s.label} className={`nav-link ${active===s.label?'active':''}`} onClick={()=>{setActive(s.label);setSearch('');setMobileOpen(false);}}><Icon size={18}/><span>{s.label}</span>{active===s.label&&<span className="active-dot"/>}</button>;})}
       </nav>
       <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17}/><span>Acceso controlado<br/><b>Información protegida</b></span></div><div className="profile"><div className="avatar">{isNurse?'EN':'RH'}</div><div><b>{profile.display_name||roleName}</b><span>{roleName}</span></div><button className="icon-button logout-icon" onClick={signOut} title="Cerrar sesión"><LogOut size={16}/></button></div></div>
     </aside>
