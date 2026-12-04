@@ -19,25 +19,62 @@ const sections = [
 ];
 
 function Login({ onLogin }) {
+  const [method, setMethod] = useState('phone');
+  const [phone, setPhone] = useState('+504 ');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function submit(e) {
+  const [message, setMessage] = useState('');
+
+  async function submitPhone(e) {
+    e.preventDefault(); setBusy(true); setError(''); setMessage('');
+    const normalized = phone.replace(/[\\s()-]/g, '');
+    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
+      setError('Escribe el número con código de país. Para Honduras: +504 seguido del número.');
+      setBusy(false); return;
+    }
+    if (!sent) {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: normalized,
+        options: { shouldCreateUser: false },
+      });
+      if (error) setError('No se pudo enviar el código. Verifica el número o la configuración de SMS.');
+      else { setSent(true); setMessage('Te enviamos un código de verificación por SMS.'); }
+    } else {
+      const { error } = await supabase.auth.verifyOtp({ phone: normalized, token: code.trim(), type: 'sms' });
+      if (error) setError('El código no es válido o ha vencido. Solicita uno nuevo e inténtalo otra vez.');
+      else await onLogin();
+    }
+    setBusy(false);
+  }
+
+  async function submitEmail(e) {
     e.preventDefault(); setBusy(true); setError('');
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) setError('No fue posible iniciar sesión. Verifica el correo y la contraseña.');
     else await onLogin();
     setBusy(false);
   }
+
   return <div className="login-screen"><div className="login-card">
     <div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div>
-    <p className="eyebrow">SISTEMA DE SALUD OCUPACIONAL</p><h1>Bienvenido</h1><p className="login-copy">Inicia sesión para registrar o consultar la información.</p>
-    <form onSubmit={submit}><label>Correo electrónico</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="correo@empresa.com"/><label>Contraseña</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Tu contraseña"/>{error && <p className="form-error">{error}</p>}<button className="button button-primary login-submit" disabled={busy}>{busy?'Ingresando…':'Iniciar sesión'}</button></form>
+    <p className="eyebrow">SISTEMA DE SALUD OCUPACIONAL</p><h1>Bienvenido</h1><p className="login-copy">Accede de forma segura para registrar o consultar información.</p>
+    <div className="login-methods"><button type="button" className={method==='phone'?'selected':''} onClick={()=>{setMethod('phone');setError('');setMessage('');}}>Enfermería · Celular</button><button type="button" className={method==='email'?'selected':''} onClick={()=>{setMethod('email');setError('');setMessage('');}}>RR. HH. · Correo</button></div>
+    {method==='phone' ? <form onSubmit={submitPhone}>
+      <label>Número de celular</label><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} required placeholder="+504 9999-9999" disabled={sent}/>
+      {sent&&<><label>Código de verificación</label><input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength="10" value={code} onChange={e=>setCode(e.target.value.replace(/\\D/g,''))} required placeholder="Escribe el código recibido"/></>}
+      {error&&<p className="form-error">{error}</p>}{message&&<p className="form-success">{message}</p>}
+      <button className="button button-primary login-submit" disabled={busy}>{busy?'Procesando…':sent?'Verificar código':'Enviar código por SMS'}</button>
+      {sent&&<button type="button" className="login-back" onClick={()=>{setSent(false);setCode('');setMessage('');setError('');}}>Cambiar número de celular</button>}
+    </form> : <form onSubmit={submitEmail}>
+      <label>Correo electrónico</label><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="correo@empresa.com"/><label>Contraseña</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Tu contraseña"/>{error&&<p className="form-error">{error}</p>}<button className="button button-primary login-submit" disabled={busy}>{busy?'Ingresando…':'Iniciar sesión'}</button>
+    </form>}
     <div className="login-foot"><ShieldCheck size={15}/> Acceso privado para personal autorizado</div>
   </div></div>;
 }
-
 function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
