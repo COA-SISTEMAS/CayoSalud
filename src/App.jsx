@@ -195,8 +195,8 @@ function App() {
     const requests = [
       supabase.from('employees').select('id,employee_code,identity_number,full_name,job_title,department,work_site,record_status,hire_date').order('full_name'),
       supabase.from('care_records').select(role === 'nurse' ? 'id,employee_id,care_type,attended_at,reason,symptoms,assessment,treatment,recommendations,blood_pressure,temperature_c,pulse_bpm,oxygen_saturation,employees(full_name,employee_code)' : 'id,employee_id,care_type,attended_at,reason,employees(full_name,employee_code)').order('attended_at',{ascending:false}).limit(100),
-      supabase.from('inventory_items').select('id,item_code,name,item_type,active_ingredient,concentration,presentation,unit_of_measure,minimum_stock,active').eq('active',true).order('name'),
-      supabase.from('inventory_lots').select('id,item_id,lot_code,expiry_date,quantity_available,received_at,supplier,inventory_items(name,unit_of_measure)').order('expiry_date',{ascending:true}),
+      role === 'nurse' ? supabase.from('inventory_items').select('id,item_code,name,item_type,active_ingredient,concentration,presentation,unit_of_measure,minimum_stock,active').eq('active',true).order('name') : Promise.resolve({data:[],error:null}),
+      role === 'nurse' ? supabase.from('inventory_lots').select('id,item_id,lot_code,expiry_date,quantity_available,received_at,supplier,inventory_items(name,unit_of_measure)').order('expiry_date',{ascending:true}) : Promise.resolve({data:[],error:null}),
       supabase.from('occupational_accidents').select('id,occurred_at,work_site,incident_location,description,injury_type,body_part_affected,lost_time,report_status,employees(full_name,employee_code)').order('occurred_at',{ascending:false}).limit(100),
       supabase.from('medical_referrals').select('id,referred_at,destination_name,destination_type,reason,urgency,referral_status,employees(full_name,employee_code)').order('referred_at',{ascending:false}).limit(100),
     ];
