@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { supabase } from './lib/supabase.js';
 
+const localDateTime = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
 const dateLabel = (value) => value ? new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium' }).format(new Date(value)) : '—';
 const sections = [
   { label: 'Panel general', icon: LayoutDashboard },
@@ -55,7 +56,7 @@ function App() {
   const [form, setForm] = useState('');
   const [saving, setSaving] = useState(false);
   const [employeeForm, setEmployeeForm] = useState({employee_code:'',identity_number:'',full_name:'',job_title:'',department:'',work_site:''});
-  const [careForm, setCareForm] = useState({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:new Date().toISOString().slice(0,16)});
+  const [careForm, setCareForm] = useState({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:localDateTime()});
   const [itemForm, setItemForm] = useState({item_code:'',name:'',item_type:'medication',active_ingredient:'',concentration:'',presentation:'',unit_of_measure:'unidades',minimum_stock:'0'});
   const [lotForm, setLotForm] = useState({item_id:'',lot_code:'',expiry_date:'',quantity_received:'',supplier:''});
   const isNurse = profile?.role === 'nurse';
@@ -114,7 +115,7 @@ function App() {
     const payload={...careForm,recorded_by:session.user.id,attended_at:new Date(careForm.attended_at).toISOString()};
     Object.keys(payload).forEach(k=>{if(payload[k]==='')payload[k]=null;});
     const {error}=await supabase.from('care_records').insert(payload);
-    if(error)setError(error.message); else {setNotice('Atención registrada correctamente.');setForm('');setCareForm({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:new Date().toISOString().slice(0,16)});await loadData();}
+    if(error)setError(error.message); else {setNotice('Atención registrada correctamente.');setForm('');setCareForm({employee_id:'',care_type:'consultation',reason:'',symptoms:'',assessment:'',treatment:'',recommendations:'',attended_at:localDateTime()});await loadData();}
     setSaving(false);
   }
   async function saveItem(e){
