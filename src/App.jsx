@@ -207,10 +207,9 @@ function App() {
       const indexes={code:headers.indexOf('CODIGO'),identity:headers.indexOf('IDENTIDAD'),name:headers.indexOf('NOMBRE')};
       const parsed=rows.slice(headerIndex+1).map(row=>({employee_code:String(row[indexes.code]??'').trim(),identity_number:String(row[indexes.identity]??'').trim(),full_name:String(row[indexes.name]??'').trim()})).filter(x=>x.employee_code&&x.identity_number&&x.full_name);
       if(!parsed.length)throw new Error('No se encontraron colaboradores completos.');
-      const seenCodes=new Set(),seenIds=new Set();
-      const repeated=parsed.filter(x=>{const dup=seenCodes.has(x.employee_code)||seenIds.has(x.identity_number);seenCodes.add(x.employee_code);seenIds.add(x.identity_number);return dup;});
-      const unique=parsed.filter((x,i)=>parsed.findIndex(y=>y.employee_code===x.employee_code&&y.identity_number===x.identity_number&&y.full_name===x.full_name)===i);
-      setImportPreview({rows:unique,duplicatesInFile:repeated.length});
+      const seenCodes=new Set(),seenIds=new Set(),unique=[];let repeated=0;
+      parsed.forEach(x=>{if(seenCodes.has(x.employee_code)||seenIds.has(x.identity_number)){repeated++;return;}seenCodes.add(x.employee_code);seenIds.add(x.identity_number);unique.push(x);});
+      setImportPreview({rows:unique,duplicatesInFile:repeated});
     }catch(err){setError('No se pudo leer el archivo: '+(err?.message||'formato no válido'));}
   }
   async function importEmployees(){
