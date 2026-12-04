@@ -1,0 +1,12 @@
+{
+  "name": "CayoSalud | Agroindustrias Cayo Blanco",
+  "short_name": "CayoSalud",
+  "description": "Gestión de enfermería e inventario médico.",
+  "lang": "es-HN",
+  "start_url": "/CayoSalud/",
+  "scope": "/CayoSalud/",
+  "display": "standalone",
+  "background_color": "#f5f7f6",
+  "theme_color": "#123c35",
+  "icons": []
+}
