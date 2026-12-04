@@ -9,14 +9,22 @@ import { supabase } from './lib/supabase.js';
 
 const localDateTime = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
 const dateLabel = (value) => value ? new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium' }).format(new Date(value)) : '—';
-const sections = [
-  { label: 'Panel general', icon: LayoutDashboard },
+const nurseSections = [
+  { label: 'Panel de Enfermería', icon: LayoutDashboard },
   { label: 'Atenciones', icon: Stethoscope },
   { label: 'Colaboradores', icon: Users },
-  { label: 'Inventario', icon: Package },
+  { label: 'Inventario médico', icon: Package },
   { label: 'Accidentes laborales', icon: AlertTriangle },
   { label: 'Referencias médicas', icon: FileText },
-  { label: 'Reportes', icon: ClipboardList },
+  { label: 'Reportes operativos', icon: ClipboardList },
+];
+const hrSections = [
+  { label: 'Panel de RR. HH.', icon: LayoutDashboard },
+  { label: 'Directorio de colaboradores', icon: Users },
+  { label: 'Consulta de atenciones', icon: Stethoscope },
+  { label: 'Consulta de accidentes', icon: AlertTriangle },
+  { label: 'Consulta de referencias', icon: FileText },
+  { label: 'Reportes administrativos', icon: ClipboardList },
 ];
 
 function Login({ onLogin }) {
@@ -76,7 +84,7 @@ function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [active, setActive] = useState('Panel general');
+  const [active, setActive] = useState('Panel de Enfermería');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [employees, setEmployees] = useState([]);
@@ -98,6 +106,9 @@ function App() {
   const [lotForm, setLotForm] = useState({item_id:'',lot_code:'',expiry_date:'',quantity_received:'',supplier:''});
   const isNurse = profile?.role === 'nurse';
   const roleName = isNurse ? 'Enfermería' : 'Recursos Humanos';
+  const visibleSections = isNurse ? nurseSections : hrSections;
+  const homeSection = isNurse ? 'Panel de Enfermería' : 'Panel de RR. HH.';
+  useEffect(() => { if (profile) setActive(profile.role === 'nurse' ? 'Panel de Enfermería' : 'Panel de RR. HH.'); }, [profile?.role]);
 
   useEffect(() => {
     let mounted = true;
@@ -260,7 +271,7 @@ function App() {
   const lowStock=items.filter(i=>lots.filter(l=>l.item_id===i.id).reduce((s,l)=>s+Number(l.quantity_available||0),0)<=Number(i.minimum_stock||0)).length;
   const filteredEmployees=useMemo(()=>employees.filter(e=>[e.full_name,e.employee_code,e.department,e.identity_number].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[employees,search]);
   const filteredCares=useMemo(()=>cares.filter(c=>[c.employees?.full_name,c.employees?.employee_code,c.care_type,c.reason].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[cares,search]);
-  const title=active==='Panel general'?'Panel general':active;
+  const title=active;
   if(loading)return <div className="loading-screen">Cargando CayoSalud…</div>;
   if(!session)return <Login onLogin={async()=>{const {data}=await supabase.auth.getSession();setSession(data.session);if(data.session)await loadProfile(data.session.user.id);}}/>;
   if(!profile)return <div className="login-screen"><div className="login-card"><div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div><h1>Acceso pendiente</h1><p className="login-copy">Tu cuenta inició sesión, pero todavía no tiene un perfil activo asignado. Solicita a la persona responsable que te habilite como Enfermería o Recursos Humanos.</p><button className="button button-secondary login-submit" onClick={signOut}>Cerrar sesión</button></div></div>;
@@ -270,8 +281,8 @@ function App() {
     <aside className={`sidebar ${mobileOpen?'sidebar-open':''}`}>
       <div className="brand"><div className="brand-mark"><HeartPulse size={22}/></div><div><strong>CayoSalud</strong><span>AGROINDUSTRIAS CAYO BLANCO</span></div><button className="icon-button close-menu" onClick={()=>setMobileOpen(false)}><X size={19}/></button></div>
       <div className="workspace"><span className="workspace-dot"/> Sistema conectado <span className="connection-dot"/></div>
-      <nav className="nav"><p className="nav-heading">MENÚ PRINCIPAL</p>
-        {sections.map(s=>{const Icon=s.icon;return <button key={s.label} className={`nav-link ${active===s.label?'active':''}`} onClick={()=>{setActive(s.label);setSearch('');setMobileOpen(false);}}><Icon size={18}/><span>{s.label}</span>{active===s.label&&<span className="active-dot"/>}</button>;})}
+      <nav className="nav"><p className="nav-heading">{isNurse ? "GESTIÓN DE ENFERMERÍA" : "GESTIÓN ADMINISTRATIVA"}</p>
+        {visibleSections.map(s=>{const Icon=s.icon;return <button key={s.label} className={`nav-link ${active===s.label?'active':''}`} onClick={()=>{setActive(s.label);setSearch('');setMobileOpen(false);}}><Icon size={18}/><span>{s.label}</span>{active===s.label&&<span className="active-dot"/>}</button>;})}
       </nav>
       <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17}/><span>Acceso controlado<br/><b>Información protegida</b></span></div><div className="profile"><div className="avatar">{isNurse?'EN':'RH'}</div><div><b>{profile.display_name||roleName}</b><span>{roleName}</span></div><button className="icon-button logout-icon" onClick={signOut} title="Cerrar sesión"><LogOut size={16}/></button></div></div>
     </aside>
@@ -281,18 +292,18 @@ function App() {
         <div className="welcome-row"><div><div className="eyebrow">SISTEMA DE GESTIÓN DE SALUD OCUPACIONAL</div><h1>{title}</h1><p>{isNurse?'Registra y da seguimiento a la atención de los colaboradores.':'Consulta la información registrada por Enfermería.'}</p></div>{isNurse&&<div className="welcome-actions"><button className="button button-secondary" onClick={()=>setForm('employee')}><Plus size={16}/> Colaborador</button><button className="button button-primary" onClick={()=>setForm('care')}><Plus size={16}/> Nueva atención</button></div>}</div>
         {notice&&<div className="notice"><Check size={17}/><span>{notice}</span><button onClick={()=>setNotice('')}><X size={16}/></button></div>}
         {error&&<div className="form-error global-error">{error}</div>}
-        {active==='Panel general'&&<><section className="stats-grid">
+        {active===homeSection&&<><section className="stats-grid">
           <Stat label="Colaboradores" value={employees.length} icon={Users} tone="mint"/>
           <Stat label="Atenciones registradas" value={cares.length} icon={Stethoscope} tone="blue"/>
           <Stat label="Productos en inventario" value={items.length} icon={Package} tone="violet"/>
           <Stat label="Existencias disponibles" value={totalStock.toLocaleString('es-HN')} icon={Activity} tone="amber"/>
         </section><section className="content-grid"><article className="panel"><div className="panel-heading"><div><h2>Últimas atenciones</h2><p>Registros recientes de enfermería</p></div><button className="text-button" onClick={()=>setActive('Atenciones')}>Ver registros <ChevronRight size={15}/></button></div><CareTable data={cares.slice(0,6)}/></article><aside className="right-column"><article className="panel quick-panel"><div className="panel-heading"><div><h2>Resumen de seguimiento</h2><p>Estado actual de los registros</p></div></div><div className="summary-line"><span>Accidentes laborales</span><b>{accidents.length}</b></div><div className="summary-line"><span>Referencias médicas</span><b>{referrals.length}</b></div><div className="summary-line"><span>Productos con stock bajo</span><b>{lowStock}</b></div></article><div className="tip-card"><ShieldCheck size={20}/><div><b>Información centralizada</b><p>Los registros se guardan en la base de datos de CayoSalud y se muestran según el acceso de cada usuario.</p></div></div></aside></section></>}
-        {active==='Atenciones'&&<PanelTable title="Atenciones de enfermería" subtitle="Consulta de registros de atención" action={isNurse?()=>setForm('care'):null} actionText="Nueva atención"><SearchBar value={search} onChange={setSearch}/><CareTable data={filteredCares}/></PanelTable>}
-        {active==='Colaboradores'&&<PanelTable title="Colaboradores" subtitle="Directorio de personal registrado" action={isNurse?()=>setForm('employee'):null} actionText="Agregar colaborador"><div className="employee-toolbar">{!isNurse&&<label className="button button-primary import-button"><ArrowUpFromLine size={15}/> Importar desde Excel<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>{const f=e.target.files?.[0];if(f)previewEmployeeFile(f);e.target.value='';}}/></label>}<SearchBar value={search} onChange={setSearch}/></div><div className="table-wrap"><table><thead><tr><th>CÓDIGO</th><th>NOMBRE</th><th>PUESTO</th><th>DEPARTAMENTO</th><th>ESTADO</th></tr></thead><tbody>{filteredEmployees.map(e=><tr key={e.id}><td>{e.employee_code}</td><td><b>{e.full_name}</b><small>{e.identity_number||'Sin identidad registrada'}</small></td><td>{e.job_title||'—'}</td><td>{e.department||'—'}</td><td><span className="status status-ok">{e.record_status==='validated'?'Validado':e.record_status==='inactive'?'Inactivo':'Pendiente'}</span></td></tr>)}{!filteredEmployees.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
-        {active==='Inventario'&&<PanelTable title="Inventario médico" subtitle="Productos, lotes y fechas de vencimiento" action={isNurse?()=>setForm('item'):null} actionText="Nuevo producto"><div className="table-wrap"><table><thead><tr><th>PRODUCTO</th><th>LOTE</th><th>VENCIMIENTO</th><th>DISPONIBLE</th><th>UNIDAD</th></tr></thead><tbody>{items.map(i=>lots.filter(l=>l.item_id===i.id).map(l=><tr key={l.id}><td><b>{i.name}</b><small>{i.item_code||i.item_type}</small></td><td>{l.lot_code}</td><td>{dateLabel(l.expiry_date)}</td><td><b>{Number(l.quantity_available).toLocaleString('es-HN')}</b></td><td>{i.unit_of_measure}</td></tr>))}{!lots.length&&<Empty cols="5"/>}</tbody></table></div>{isNurse&&<div className="panel-foot"><span>Los lotes se ordenan por fecha de vencimiento (FEFO).</span><button onClick={()=>{setLotForm({item_id:items[0]?.id||'',lot_code:'',expiry_date:'',quantity_received:'',supplier:''});setForm('lot');}}>Registrar entrada de lote <ChevronRight size={15}/></button></div>}</PanelTable>}
-        {active==='Accidentes laborales'&&<PanelTable title="Accidentes laborales" subtitle="Registros de incidentes reportados"><div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO DE LESIÓN</th><th>ÁREA AFECTADA</th><th>TIEMPO PERDIDO</th></tr></thead><tbody>{accidents.map(a=><tr key={a.id}><td>{dateLabel(a.occurred_at)}</td><td>{a.employees?.full_name||'—'}</td><td>{a.injury_type||'—'}</td><td>{a.body_part_affected||'—'}</td><td>{a.lost_time?'Sí':'No'}</td></tr>)}{!accidents.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
-        {active==='Referencias médicas'&&<PanelTable title="Referencias médicas" subtitle="Seguimiento de referencias externas"><div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>DESTINO</th><th>MOTIVO</th><th>PRIORIDAD</th></tr></thead><tbody>{referrals.map(r=><tr key={r.id}><td>{dateLabel(r.referred_at)}</td><td>{r.employees?.full_name||'—'}</td><td>{r.destination_name}</td><td>{r.reason}</td><td>{r.urgency}</td></tr>)}{!referrals.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
-        {active==='Reportes'&&<PanelTable title="Resumen de registros" subtitle="Información general para revisión de Recursos Humanos"><div className="report-grid"><Stat label="Colaboradores" value={employees.length} icon={Users} tone="mint"/><Stat label="Atenciones" value={cares.length} icon={Stethoscope} tone="blue"/><Stat label="Accidentes" value={accidents.length} icon={AlertTriangle} tone="amber"/><Stat label="Referencias" value={referrals.length} icon={FileText} tone="violet"/></div><p className="muted-note">Los reportes muestran los registros existentes. No se incluyen datos de ejemplo.</p></PanelTable>}
+        {active===(isNurse?'Atenciones':'Consulta de atenciones')&&<PanelTable title="Atenciones de enfermería" subtitle="Consulta de registros de atención" action={isNurse?()=>setForm('care'):null} actionText="Nueva atención"><SearchBar value={search} onChange={setSearch}/><CareTable data={filteredCares}/></PanelTable>}
+        {active===(isNurse?'Colaboradores':'Directorio de colaboradores')&&<PanelTable title="Colaboradores" subtitle="Directorio de personal registrado" action={isNurse?()=>setForm('employee'):null} actionText="Agregar colaborador"><div className="employee-toolbar">{!isNurse&&<label className="button button-primary import-button"><ArrowUpFromLine size={15}/> Importar desde Excel<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>{const f=e.target.files?.[0];if(f)previewEmployeeFile(f);e.target.value='';}}/></label>}<SearchBar value={search} onChange={setSearch}/></div><div className="table-wrap"><table><thead><tr><th>CÓDIGO</th><th>NOMBRE</th><th>PUESTO</th><th>DEPARTAMENTO</th><th>ESTADO</th></tr></thead><tbody>{filteredEmployees.map(e=><tr key={e.id}><td>{e.employee_code}</td><td><b>{e.full_name}</b><small>{e.identity_number||'Sin identidad registrada'}</small></td><td>{e.job_title||'—'}</td><td>{e.department||'—'}</td><td><span className="status status-ok">{e.record_status==='validated'?'Validado':e.record_status==='inactive'?'Inactivo':'Pendiente'}</span></td></tr>)}{!filteredEmployees.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
+        {active==='Inventario médico'&&<PanelTable title="Inventario médico" subtitle="Productos, lotes y fechas de vencimiento" action={isNurse?()=>setForm('item'):null} actionText="Nuevo producto"><div className="table-wrap"><table><thead><tr><th>PRODUCTO</th><th>LOTE</th><th>VENCIMIENTO</th><th>DISPONIBLE</th><th>UNIDAD</th></tr></thead><tbody>{items.map(i=>lots.filter(l=>l.item_id===i.id).map(l=><tr key={l.id}><td><b>{i.name}</b><small>{i.item_code||i.item_type}</small></td><td>{l.lot_code}</td><td>{dateLabel(l.expiry_date)}</td><td><b>{Number(l.quantity_available).toLocaleString('es-HN')}</b></td><td>{i.unit_of_measure}</td></tr>))}{!lots.length&&<Empty cols="5"/>}</tbody></table></div>{isNurse&&<div className="panel-foot"><span>Los lotes se ordenan por fecha de vencimiento (FEFO).</span><button onClick={()=>{setLotForm({item_id:items[0]?.id||'',lot_code:'',expiry_date:'',quantity_received:'',supplier:''});setForm('lot');}}>Registrar entrada de lote <ChevronRight size={15}/></button></div>}</PanelTable>}
+        {active===(isNurse?'Accidentes laborales':'Consulta de accidentes')&&<PanelTable title="Accidentes laborales" subtitle="Registros de incidentes reportados"><div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO DE LESIÓN</th><th>ÁREA AFECTADA</th><th>TIEMPO PERDIDO</th></tr></thead><tbody>{accidents.map(a=><tr key={a.id}><td>{dateLabel(a.occurred_at)}</td><td>{a.employees?.full_name||'—'}</td><td>{a.injury_type||'—'}</td><td>{a.body_part_affected||'—'}</td><td>{a.lost_time?'Sí':'No'}</td></tr>)}{!accidents.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
+        {active===(isNurse?'Referencias médicas':'Consulta de referencias')&&<PanelTable title="Referencias médicas" subtitle="Seguimiento de referencias externas"><div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>DESTINO</th><th>MOTIVO</th><th>PRIORIDAD</th></tr></thead><tbody>{referrals.map(r=><tr key={r.id}><td>{dateLabel(r.referred_at)}</td><td>{r.employees?.full_name||'—'}</td><td>{r.destination_name}</td><td>{r.reason}</td><td>{r.urgency}</td></tr>)}{!referrals.length&&<Empty cols="5"/>}</tbody></table></div></PanelTable>}
+        {active===(isNurse?'Reportes operativos':'Reportes administrativos')&&<PanelTable title="Resumen de registros" subtitle="Información general para revisión de Recursos Humanos"><div className="report-grid"><Stat label="Colaboradores" value={employees.length} icon={Users} tone="mint"/><Stat label="Atenciones" value={cares.length} icon={Stethoscope} tone="blue"/><Stat label="Accidentes" value={accidents.length} icon={AlertTriangle} tone="amber"/><Stat label="Referencias" value={referrals.length} icon={FileText} tone="violet"/></div><p className="muted-note">Los reportes muestran los registros existentes. No se incluyen datos de ejemplo.</p></PanelTable>}
         <footer className="footer"><span>© {new Date().getFullYear()} CayoSalud · Agroindustrias Cayo Blanco</span><span>Información sincronizada con Supabase</span></footer>
       </div>
     </main>
