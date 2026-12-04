@@ -41,6 +41,10 @@ npm run build
 npm run preview
 ```
 
+## Publicación web
+
+El proyecto está configurado para publicarse automáticamente en GitHub Pages desde la rama `main` mediante GitHub Actions. La dirección prevista es `https://coa-sistemas.github.io/CayoSalud/`. La primera publicación puede tardar unos minutos y depende de que GitHub Pages permita el despliegue del repositorio.
+
 ## Estado actual
 
 **Prototipo visual inicial.** El panel contiene datos ficticios únicamente para mostrar la interfaz. Los movimientos se mantienen en el estado local del navegador y no se guardan en una base de datos. Los módulos de enfermería son la estructura funcional planificada y todavía no reciben datos reales.
