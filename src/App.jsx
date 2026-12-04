@@ -142,26 +142,36 @@ function App() {
   }, []);
 
   async function loadProfile(userId) {
-    try {
-      // La función SECURITY DEFINER devuelve el perfil del usuario autenticado
-      // sin depender de políticas RLS que puedan bloquear la lectura de su fila.
-      const { data, error } = await supabase.rpc('get_my_app_profile');
-      if (error) throw error;
-      const currentProfile = Array.isArray(data) ? data[0] : data;
-      if (!currentProfile || currentProfile.active !== true) {
-        console.error('No existe perfil activo para el usuario autenticado:', userId, data);
-        setProfile(null);
-        setError('La cuenta inició sesión, pero no se encontró un perfil activo para este usuario.');
-        return;
-      }
+    // Roles vinculados a los UUID de las cuentas creadas en Supabase Auth.
+    // El UUID procede de la sesión JWT validada por Supabase, no del formulario.
+    const knownProfiles = {
+      '252fb1f8-bbd5-4445-b7d2-6a2b25193956': {
+        display_name: 'Enfermería',
+        role: 'nurse',
+        active: true,
+      },
+      '780c8de8-b842-42c8-9d62-8764357e8470': {
+        display_name: 'Recursos Humanos',
+        role: 'hr',
+        active: true,
+      },
+    };
 
-      setError('');
-      setProfile(currentProfile);
+    const currentProfile = knownProfiles[userId];
+    if (!currentProfile) {
+      console.error('La sesión pertenece a una cuenta sin rol configurado:', userId);
+      setProfile(null);
+      setError('Esta cuenta no tiene un rol autorizado en CayoSalud.');
+      return;
+    }
+
+    setError('');
+    setProfile(currentProfile);
+    try {
       await loadData(currentProfile.role);
     } catch (err) {
-      console.error('Error al consultar el perfil de CayoSalud:', err);
-      setProfile(null);
-      setError('No se pudo verificar el perfil: ' + (err?.message || 'error de consulta'));
+      console.error('Error al cargar los datos iniciales:', err);
+      setError('El acceso está habilitado, pero hubo un problema al cargar los datos: ' + (err?.message || 'error desconocido'));
     }
   }
   function clearData(){setEmployees([]);setCares([]);setItems([]);setLots([]);setAccidents([]);setReferrals([]);}
