@@ -142,21 +142,30 @@ function App() {
   }, []);
 
   async function loadProfile(userId) {
-    const { data, error } = await supabase.rpc('get_my_app_profile');
-    if (error) {
-      console.error('No se pudo consultar el perfil:', error);
+    try {
+      // Primero consulta el perfil asociado al UUID real devuelto por Auth.
+      const { data, error } = await supabase
+        .from('app_profiles')
+        .select('user_id,display_name,role,active')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data || data.active !== true) {
+        console.error('Perfil no encontrado o inactivo para el usuario autenticado:', userId, data);
+        setProfile(null);
+        setError('La cuenta inició sesión, pero no se encontró un perfil activo para este usuario.');
+        return;
+      }
+
+      setError('');
+      setProfile(data);
+      await loadData(data.role);
+    } catch (err) {
+      console.error('Error al consultar el perfil de CayoSalud:', err);
       setProfile(null);
-      setError('No se pudo verificar el perfil de acceso. Cierra sesión e inténtalo de nuevo.');
-      return;
+      setError('No se pudo verificar el perfil: ' + (err?.message || 'error de consulta'));
     }
-    const currentProfile = Array.isArray(data) ? data[0] : data;
-    if (!currentProfile || !currentProfile.active) {
-      setProfile(null);
-      setError('La cuenta inició sesión, pero no tiene un perfil activo asignado.');
-      return;
-    }
-    setProfile(currentProfile);
-    await loadData(currentProfile.role);
   }
   function clearData(){setEmployees([]);setCares([]);setItems([]);setLots([]);setAccidents([]);setReferrals([]);}
   async function loadData(role = profile?.role) {
