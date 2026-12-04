@@ -42,14 +42,16 @@ function Login({ onLogin }) {
       ENFERMERIA: 'enfermeria@cayosalud.invalid',
       RRHH: 'rrhh@cayosalud.invalid',
     }[username];
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: account,
       password: pin.trim(),
     });
     if (error) {
       setError('Usuario o PIN incorrecto. Verifica tus datos e inténtalo nuevamente.');
     } else {
-      await onLogin();
+      // Entregar directamente la sesión devuelta por Supabase al componente raíz.
+      // Así el panel no depende únicamente del evento de autenticación.
+      await onLogin(data?.session ?? null);
     }
     setBusy(false);
   }
@@ -126,7 +128,7 @@ function App() {
         console.error('No se pudo recuperar la sesión:', error);
         setError('No se pudo verificar la sesión. Recarga la aplicación e inténtalo de nuevo.');
       }
-      setSession(data?.session ?? null);
+      setSession(current => data?.session ?? current);
       setLoading(false);
     }).catch((error) => {
       if (!alive) return;
@@ -197,7 +199,8 @@ function App() {
     setError('');
     setProfile(currentProfile);
     try {
-      await loadData(currentProfile.role);
+      const loaded = await loadData(currentProfile.role);
+      if (!loaded) throw new Error('La consulta de datos no se completó.');
     } catch (err) {
       console.error('Error al cargar los datos iniciales:', err);
       setError('El acceso está habilitado, pero hubo un problema al cargar los datos: ' + (err?.message || 'error desconocido'));
@@ -307,7 +310,7 @@ function App() {
   const filteredCares=useMemo(()=>cares.filter(c=>[c.employees?.full_name,c.employees?.employee_code,c.care_type,c.reason].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[cares,search]);
   const title=active;
   if(loading)return <div className="loading-screen">Cargando CayoSalud…</div>;
-  if(!session)return <Login onLogin={()=>{}}/>;
+  if(!session)return <Login onLogin={nextSession=>{if(nextSession)setSession(nextSession);}}/>;
   if(!profile)return <div className="login-screen"><div className="login-card"><div className="login-brand"><span><HeartPulse size={27}/></span><div><b>CayoSalud</b><small>AGROINDUSTRIAS CAYO BLANCO</small></div></div><h1>Acceso pendiente</h1><p className="login-copy">Tu cuenta inició sesión, pero todavía no tiene un perfil activo asignado. Solicita a la persona responsable que te habilite como Enfermería o Recursos Humanos.</p><button className="button button-secondary login-submit" onClick={signOut}>Cerrar sesión</button></div></div>;
 
   return <div className="app-shell">
