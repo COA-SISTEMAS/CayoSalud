@@ -6,8 +6,8 @@ Sistema web de gestión de enfermería e inventario médico para Agroindustrias 
 
 La aplicación utiliza dos perfiles sencillos:
 
-- **Enfermería:** registra colaboradores, atenciones, accidentes, referencias e inventario.
-- **Recursos Humanos:** consulta los registros y revisa reportes, sin permisos para modificar información.
+- **Enfermería:** inicia sesión con su número de celular y un código de verificación SMS; registra colaboradores, atenciones, accidentes, referencias e inventario.
+- **Recursos Humanos:** inicia sesión con correo y contraseña; consulta los registros y revisa reportes, sin permisos para modificar información.
 
 El inicio de sesión utiliza Supabase Auth. Los perfiles se asignan desde la base de datos y no existe registro público de cuentas.
 
@@ -19,11 +19,14 @@ El inicio de sesión utiliza Supabase Auth. Los perfiles se asignan desde la bas
 - La aplicación usa una clave pública *publishable* en el navegador; nunca debe usarse una clave `service_role` en el frontend.
 - Las tablas tienen Row Level Security (RLS). Los permisos se validan en la base de datos, no solo en la interfaz.
 
-## Habilitar usuarios
+## Habilitar usuarios y acceso por celular
 
-1. En Supabase, abre **Authentication → Users** y crea una cuenta para Enfermería y otra para Recursos Humanos. Mantén deshabilitado el registro público.
-2. Copia el UUID de cada usuario creado.
-3. En **SQL Editor**, asigna los perfiles reemplazando los UUID y nombres:
+1. En Supabase, abre **Authentication → Providers → Phone** y habilita Phone Login.
+2. Configura un proveedor de SMS compatible (por ejemplo, Twilio, Vonage o MessageBird) y sus credenciales. Sin proveedor SMS, Supabase no podrá entregar el código al celular.
+3. En **Authentication → Users**, registra el número de la enfermera en formato internacional E.164, por ejemplo `+504XXXXXXXX`, y confirma/verifica el número al crear la cuenta. No habilites el registro público: la pantalla solicita OTP solo para cuentas existentes.
+4. Crea la cuenta de Recursos Humanos con su correo y contraseña.
+5. Copia los UUID de ambas cuentas.
+6. En **SQL Editor**, asigna los perfiles reemplazando los UUID y nombres:
 
 ```sql
 insert into public.app_profiles (user_id, display_name, role)
@@ -31,6 +34,8 @@ values
   ('UUID-DE-ENFERMERIA', 'Enfermería', 'nurse'),
   ('UUID-DE-RRHH', 'Recursos Humanos', 'hr');
 ```
+
+La enfermera recibirá un código SMS cada vez que inicie sesión. Puede usar el número de celular sin correo ni contraseña.
 
 Roles permitidos: `nurse` y `hr`. Los usuarios sin perfil activo no pueden consultar los registros.
 
