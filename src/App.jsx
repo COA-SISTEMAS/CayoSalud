@@ -198,7 +198,7 @@ function App() {
     const requests = [
       supabase.from('incapacity_records').select('id,employee_id,care_record_id,issued_at,incapacity_type,start_date,end_date,days_granted,accident_date,diagnosis,employees(full_name,employee_code)').order('issued_at',{ascending:false}).limit(500),
       supabase.from('employees').select('id,employee_code,identity_number,full_name,job_title,department,work_site,record_status,hire_date').order('full_name'),
-      supabase.from('care_records').select('id,employee_id,care_type,attended_at,location,patient_age,patient_sex,reason,symptoms,assessment,treatment,recommendations,temperature_c,blood_pressure,respiratory_rate,pulse_bpm,blood_glucose,oxygen_saturation,incapacity_days,employees(full_name,employee_code,identity_number,department,work_site)').order('attended_at',{ascending:false}).limit(500),
+      supabase.from('care_records').select('id,employee_id,care_type,attended_at,location,patient_age,patient_sex,reason,symptoms,assessment,treatment,recommendations,referral_destination,temperature_c,blood_pressure,respiratory_rate,pulse_bpm,blood_glucose,oxygen_saturation,incapacity_days,employees(full_name,employee_code,identity_number,department,work_site)').order('attended_at',{ascending:false}).limit(500),
       role === 'nurse' ? supabase.from('inventory_items').select('id,item_code,name,item_type,active_ingredient,concentration,presentation,unit_of_measure,minimum_stock,active').eq('active',true).order('name') : Promise.resolve({data:[],error:null}),
       role === 'nurse' ? supabase.from('inventory_lots').select('id,item_id,lot_code,expiry_date,quantity_available,received_at,supplier,inventory_items(name,unit_of_measure)').order('expiry_date',{ascending:true}) : Promise.resolve({data:[],error:null}),
       supabase.from('occupational_accidents').select('id,occurred_at,work_site,incident_location,description,injury_type,body_part_affected,lost_time,report_status,employees(full_name,employee_code)').order('occurred_at',{ascending:false}).limit(100),
@@ -363,41 +363,43 @@ function App() {
 function Stat({label,value,icon:Icon,tone}){return <article className="stat-card"><div className="stat-top"><span>{label}</span><span className={`stat-icon ${tone}`}><Icon size={19}/></span></div><strong>{value}</strong><small>Información registrada</small></article>}
 function PanelTable({title,subtitle,action,actionText,children}){return <article className="panel"><div className="panel-heading"><div><h2>{title}</h2><p>{subtitle}</p></div>{action&&<button className="button button-primary" onClick={action}><Plus size={15}/>{actionText}</button>}</div><div className="section-content">{children}</div></article>}
 function SearchBar({value,onChange}){return <div className="search-box section-search"><Search size={17}/><input value={value} onChange={e=>onChange(e.target.value)} placeholder="Buscar por nombre, código o departamento…"/></div>}
-function printCareReport(c,kind='care'){
+function printCareReport(c,kind='ihss'){
   const emp=c.employees||{};
-  const esc=v=>String(v??'—').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-  const date=v=>v?new Intl.DateTimeFormat('es-HN',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(v+'T00:00:00')):'—';
-  const dt=v=>v?new Intl.DateTimeFormat('es-HN',{dateStyle:'short',timeStyle:'short'}).format(new Date(v)):'—';
-  const incap=kind==='incapacity';
-  const code=incap?'REMG.01':'REMG.02';
-  const title=incap?'INCAPACIDAD':'REFERENCIA AL IHSS';
-  const meta=incap?'<b>Versión:</b> 2<br/><b>Elaboración:</b> 1-Ene-2026<br/><b>Revisión:</b> Diciembre-2026':'<b>Versión:</b> 1<br/><b>Elaboración:</b> 2026<br/><b>Revisión:</b> 2026';
-  const rows=incap?[
-    ['Fecha',date(c.attended_at)],['Lugar',c.location],['Nombre',emp.full_name],['N.º de tarjeta de identidad',emp.identity_number],['Finca',emp.work_site||emp.department],['Departamento',emp.department],['Tipo de incapacidad',c.incapacity_type],['Desde',date(c.incapacity_start)],['Hasta',date(c.incapacity_end)],['Días otorgados',c.incapacity_days],['Fecha del accidente',date(c.accident_date)]
-  ]:[
-    ['Fecha',dt(c.attended_at)],['Lugar',c.location],['Nombre completo',emp.full_name],['Edad',c.patient_age],['Sexo',c.patient_sex==='M'?'Masculino':c.patient_sex==='F'?'Femenino':'—'],['Número de identidad',emp.identity_number],['Finca / Departamento',emp.work_site||emp.department],['Diagnóstico',c.reason],['Descripción de condición actual',c.assessment],['Temperatura',c.temperature_c!=null?c.temperature_c+' °C':'—'],['Presión arterial',c.blood_pressure],['Frecuencia respiratoria',c.respiratory_rate],['Glucemia',c.blood_glucose],['Frecuencia cardíaca',c.pulse_bpm],['Saturación (SpO2)',c.oxygen_saturation],['Síntomas',c.symptoms],['Tratamiento / indicaciones',c.treatment],['Recomendaciones',c.recommendations]
-  ];
+  const esc=v=>String(v??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const date=v=>v?new Intl.DateTimeFormat('es-HN',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(String(v).slice(0,10)+'T00:00:00')):'';
+  const d=date(c.attended_at), meta='<b>Versión 2</b><br/>Elaboración: 1-Ene-2026<br/>Revisión: Diciembre-2026';
+  const type=String(c.incapacity_type||'').toLocaleLowerCase('es');
+  const check=t=>type===t.toLocaleLowerCase('es')?'☒':'☐';
+  const words=n=>{const u=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];const t=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];if(!Number.isFinite(n)||n<0)return '';if(n<30)return u[n]||'';if(n<100)return t[Math.floor(n/10)]+(n%10?' y '+u[n%10]:'');if(n===100)return 'cien';return String(n);};
+  const field=(a,b)=>'<div class="field"><b>'+a+'</b><span>'+esc(b)+'</span></div>';
+  const vital=(a,b)=>'<div class="vital"><b>'+a+'</b><span>'+esc(b)+'</span></div>';
+  const section=a=>'<div class="section">'+a+'</div>';
+  const isIncap=kind==='incapacity', isEmergency=kind==='emergency';
+  const title=isIncap?'REMG.01 INCAPACIDAD':isEmergency?'REMG.07 REFERENCIA A LA EMERGENCIA DEL HOSPITAL SAN FRANCISCO':'REMG.02 REFERENCIA AL IHSS';
+  const patient=field('Nombre completo:',emp.full_name)+'<div class="split">'+field('Número de identidad:',emp.identity_number)+field('Edad:',c.patient_age)+field('Sexo',c.patient_sex==='M'?'☒ M     ☐ F':c.patient_sex==='F'?'☐ M     ☒ F':'☐ M     ☐ F')+'</div>';
+  const vitals='<div class="vitals">'+vital('Temperatura',c.temperature_c==null?'':c.temperature_c+' °C')+vital('Presión arterial',c.blood_pressure)+vital('Frecuencia respiratoria',c.respiratory_rate)+vital('Glucemia',c.blood_glucose)+vital('Frecuencia cardiaca',c.pulse_bpm)+vital('Saturación O2',c.oxygen_saturation)+'</div>';
+  let content='';
+  if(isIncap){
+    content=section('1. DATOS DEL TRABAJADOR')+'<div class="grid">'+field('Nombre',emp.full_name)+field('Fecha de expedición',d)+field('N° de tarjeta de identidad',emp.identity_number)+field('Finca',emp.work_site)+field('Departamento',emp.department)+'</div>'+
+    section('2. TIPO DE INCAPACIDAD (marcar una opción)')+'<div class="checks"><span>'+check('Enfermedad común')+' Enfermedad común</span><span>'+check('Accidente común')+' Accidente común</span><span>'+check('Accidente de trabajo')+' Accidente de trabajo</span><span>'+check('Enfermedad profesional')+' Enfermedad profesional</span></div>'+
+    section('3. PERIODO DE INCAPACIDAD')+'<div class="grid">'+field('Desde',date(c.incapacity_start))+field('Hasta',date(c.incapacity_end))+field('Días otorgados (en letras)',words(Number(c.incapacity_days||0)))+field('Fecha del accidente',date(c.accident_date))+'</div>'+
+    section('4. DIAGNÓSTICO')+'<div class="writing">'+esc(c.reason||c.assessment)+'</div>';
+  }else{
+    content=section('1. DATOS DEL PACIENTE')+patient+section('2. CONDICIÓN ACTUAL')+'<div class="writing"><b>'+(isEmergency?'Síntomas:':'Diagnóstico:')+'</b> '+esc(isEmergency?(c.symptoms||''):(c.reason||''))+'</div>'+vitals;
+  }
   const win=window.open('','_blank','width=900,height=1000');if(!win)return;
-  win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${code} · ${title}</title><style>
-  @page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17231f;font-size:11px;margin:0}
-  .head{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;border-bottom:2px solid #344b40;padding-bottom:12px;gap:10px}
-  .brand{font-weight:700;font-size:14px;line-height:1.35}.doc{text-align:center;font-weight:700;font-size:15px;text-transform:uppercase}
-  .meta{font-size:9px;line-height:1.6;border:1px solid #87948d;padding:7px 9px;justify-self:end;width:100%}
-  .code{font-weight:700;font-size:13px;text-align:center;margin:16px 0 12px}
-  .section{font-weight:700;background:#edf2ef;padding:7px 9px;margin:14px 0 7px;border-left:3px solid #526b5c}
-  table{width:100%;border-collapse:collapse}td{border:1px solid #cbd3ce;padding:7px 8px;vertical-align:top}td:first-child{width:32%;font-weight:700;background:#f7f9f7}
-  .sign{display:flex;justify-content:space-around;margin-top:65px;text-align:center}.line{border-top:1px solid #333;padding-top:7px;width:42%}
-  .foot{text-align:center;font-size:9px;margin-top:35px;color:#52615a}
-  @media print{.noprint{display:none}}
-  </style></head><body>
-  <div class="head"><div class="brand">AGROINDUSTRIAS<br/>CAYO BLANCO, S.A.</div><div class="doc">${title}</div><div class="meta">${meta}</div></div>
-  <div class="code">${code} · ${title}</div>
-  ${incap?`<div class="section">1. DATOS DEL TRABAJADOR</div><table>${rows.slice(0,6).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')}</table><div class="section">2. TIPO DE INCAPACIDAD</div><table><tr><td>Tipo</td><td>${esc(c.incapacity_type)}</td></tr></table><div class="section">3. PERÍODO DE INCAPACIDAD</div><table>${rows.slice(7).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')}</table><div class="section">4. DIAGNÓSTICO</div><div style="min-height:90px;border:1px solid #cbd3ce;padding:9px">${esc(c.reason||c.assessment)}</div>`: `<div class="section">1. DATOS DEL PACIENTE</div><table>${rows.slice(0,7).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')}</table><div class="section">2. CONDICIÓN ACTUAL</div><table>${rows.slice(7).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')}</table>`}
-  <div class="sign"><div class="line">Firma y sello<br/>Enfermero(a) Auxiliar</div></div><div class="foot">${code} · ${title}</div><div class="noprint" style="text-align:center;margin:24px"><button onclick="window.print()">Imprimir reporte</button></div>
-  </body></html>`);
+  win.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+
+  '@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}'+
+  '.head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:8px;min-height:58px}.brand{font-weight:bold;font-size:12px;line-height:1.2}.doc{text-align:center;font-weight:bold;font-size:14px;line-height:1.2}.meta{font-size:9px;line-height:1.45;border:1px solid #222;padding:5px;width:100%}'+
+  '.topline{display:flex;justify-content:space-between;margin:20px 0 18px;font-weight:bold}.topline span{border-bottom:1px solid #333;min-width:46%;padding-bottom:3px}.section{background:#9fc4e3;border:1px solid #999;padding:7px;font-weight:bold;margin-top:10px}'+
+  '.field{border:1px solid #aaa;min-height:34px;padding:6px;display:flex;gap:8px;align-items:center}.field b{font-weight:bold}.field span{flex:1;min-height:16px}.grid{display:grid;grid-template-columns:1fr 1fr}.grid .field{min-height:38px}.split{display:grid;grid-template-columns:2fr .55fr .7fr}.split .field{min-height:38px}.checks{display:grid;grid-template-columns:1fr 1fr}.checks span{border:1px solid #aaa;padding:9px}'+
+  '.writing{border:1px solid #aaa;min-height:160px;padding:8px;line-height:2.1;background:repeating-linear-gradient(to bottom,transparent 0,transparent 24px,#aaa 25px)}.vitals{display:grid;grid-template-columns:1fr 1fr}.vital{display:grid;grid-template-columns:1fr 1fr;border:1px solid #aaa;min-height:34px}.vital b{background:#f1f1f1;padding:8px}.vital span{padding:8px}.sign{position:absolute;bottom:48mm;left:30%;width:40%;text-align:center}.sign div{border-top:1px solid #333;padding-top:5px}.foot{position:absolute;bottom:5mm;left:0;right:0;text-align:center;font-size:9px;color:#666}@media print{.noprint{display:none}}'+
+  '</style></head><body><div class="head"><div class="brand">AGROINDUSTRIAS<br/>CAYO BLANCO</div><div class="doc">'+esc(title)+'</div><div class="meta">'+meta+'</div></div>'+
+  '<div class="topline"><span>Fecha: '+d+'</span><span>Lugar: '+esc(c.location)+'</span></div>'+content+
+  '<div class="sign"><div>Firma y sello<br/>Enfermero Auxiliar</div></div><div class="foot">'+esc(title)+'</div><div class="noprint" style="text-align:center;margin:20px"><button onclick="window.print()">Imprimir</button></div></body></html>');
   win.document.close();win.focus();
 }
-function CareTable({data}){return <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO</th><th>MOTIVO</th><th>REPORTE</th></tr></thead><tbody>{data.map(c=><tr key={c.id}><td>{dateLabel(c.attended_at)}</td><td><b>{c.employees?.full_name||'—'}</b><small>{c.employees?.employee_code||''}</small></td><td>{({consultation:'Consulta',first_aid:'Primeros auxilios',curation:'Curación',follow_up:'Seguimiento',other:'Otro'})[c.care_type]||c.care_type}</td><td>{c.reason||'—'}</td><td><button type="button" className="text-button" onClick={()=>printCareReport(c,'care')}>Imprimir REMG.02</button>{c.incapacity_days>0&&<button type="button" className="text-button" onClick={()=>printCareReport(c,'incapacity')}>Imprimir REMG.01</button>}</td></tr>)}{!data.length&&<Empty cols="5"/>}</tbody></table></div>}
+function CareTable({data}){return <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>COLABORADOR</th><th>TIPO</th><th>MOTIVO</th><th>REPORTE</th></tr></thead><tbody>{data.map(c=><tr key={c.id}><td>{dateLabel(c.attended_at)}</td><td><b>{c.employees?.full_name||'—'}</b><small>{c.employees?.employee_code||''}</small></td><td>{({consultation:'Consulta',first_aid:'Primeros auxilios',curation:'Curación',follow_up:'Seguimiento',other:'Otro'})[c.care_type]||c.care_type}</td><td>{c.reason||'—'}</td><td><button type="button" className="text-button" onClick={()=>printCareReport(c,'ihss')}>Imprimir REMG.02</button>{c.incapacity_days>0&&<button type="button" className="text-button" onClick={()=>printCareReport(c,'incapacity')}>Imprimir REMG.01</button>}{c.referral_destination==='hospital_san_francisco'&&<button type="button" className="text-button" onClick={()=>printCareReport(c,'emergency')}>Imprimir REMG.07</button>}</td></tr>)}{!data.length&&<Empty cols="5"/>}</tbody></table></div>}
 function Empty({cols}){return <tr><td className="empty" colSpan={Number(cols)}>Todavía no hay registros.</td></tr>}
 function Field({label,value,onChange,type='text',required=false,wide=false,min,max,step}){return <label className={`field ${wide?'wide':''}`}>{label}<input type={type} value={value} onChange={e=>onChange(e.target.value)} required={required} min={min} max={max} step={step}/></label>}
 function FormActions({saving,close}){return <div className="modal-actions form-actions"><button type="button" className="button button-secondary" onClick={close}>Cancelar</button><button className="button button-primary" disabled={saving}>{saving?'Guardando…':'Guardar registro'}</button></div>}
