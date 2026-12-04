@@ -97,19 +97,48 @@ function App() {
 
   useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(async ({data}) => {
-      if (!mounted) return;
-      setSession(data.session);
-      if (data.session) await loadProfile(data.session.user.id);
-      setLoading(false);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, next) => {
+    let authListener;
+    const timeout = new Promise((_, reject) =>
+      window.setTimeout(() => reject(new Error('La conexión con el servicio de acceso está tardando demasiado.')), 10000)
+    );
+
+    const initialize = async () => {
+      try {
+        const result = await Promise.race([supabase.auth.getSession(), timeout]);
+        if (!mounted) return;
+        const currentSession = result?.data?.session || null;
+        setSession(currentSession);
+        if (currentSession) {
+          await Promise.race([loadProfile(currentSession.user.id), timeout]);
+        }
+      } catch (err) {
+        console.error('Error al iniciar CayoSalud:', err);
+        if (mounted) setError(err?.message || 'No se pudo conectar con CayoSalud. Comprueba tu conexión e inténtalo de nuevo.');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!mounted) return;
       setSession(next);
-      if (next) await loadProfile(next.user.id);
-      else { setProfile(null); clearData(); }
+      if (next) {
+        Promise.resolve().then(() => loadProfile(next.user.id)).catch((err) => {
+          console.error('Error al cargar el perfil:', err);
+          if (mounted) setError('No se pudo cargar tu perfil. Cierra sesión e inténtalo de nuevo.');
+        });
+      } else {
+        setProfile(null);
+        clearData();
+      }
     });
-    return () => { mounted = false; listener.subscription.unsubscribe(); };
+    authListener = data?.subscription;
+    initialize();
+
+    return () => {
+      mounted = false;
+      authListener?.unsubscribe();
+    };
   }, []);
 
   async function loadProfile(userId) {
