@@ -48,3 +48,63 @@
 @media(max-width:760px){.care-sheet,.care-vitals{grid-template-columns:1fr}.care-section-title{grid-column:1}.care-detail-grid{grid-template-columns:1fr}.care-report-trigger{align-items:flex-start;flex-wrap:wrap}.care-report-trigger .status{white-space:normal}}
 
 .care-sheet .field select{width:100%;margin-top:7px}.care-sheet .field input[readonly]{background:#f3f6f4}.care-report-detail .care-section-title{background:#9fc3df}.care-report-detail p{overflow-wrap:anywhere}
+
+
+/* CayoSalud mobile-first navigation and touch ergonomics */
+.mobile-bottom-nav{display:none}
+@media(max-width:760px){
+  body{min-width:320px;overflow-x:hidden}
+  .app-shell,.main,.page-content{max-width:100%;min-width:0}
+  .page-content{padding:20px 14px calc(94px + env(safe-area-inset-bottom))}
+  .welcome-row{gap:14px}
+  .welcome-row h1{font-size:clamp(21px,6vw,25px);line-height:1.2}
+  .welcome-row p{font-size:12px;line-height:1.5}
+  .welcome-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .welcome-actions .button{min-height:44px;font-size:11px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .stat-card{min-width:0;padding:12px}
+  .stat-top{gap:5px;align-items:flex-start}
+  .stat-top>span:first-child{line-height:1.35}
+  .stat-icon{width:30px;height:30px;flex-shrink:0}
+  .stat-card>strong{font-size:22px}
+  .content-grid{grid-template-columns:minmax(0,1fr)}
+  .panel{min-width:0;padding:13px;border-radius:12px}
+  .panel-heading{gap:8px;flex-wrap:wrap}
+  .panel-heading .button{min-height:42px}
+  .table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  table{min-width:620px}
+  .search-box{min-height:44px}
+  .button,.icon-button,.nav-link,.text-button{touch-action:manipulation}
+  .button{min-height:44px}
+  .modal-backdrop{align-items:flex-end;padding:0}
+  .modal{width:100%;max-width:none;border-radius:18px 18px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-height:92dvh;overflow-y:auto}
+  .form-modal{width:100%;max-height:92dvh}
+  .modal-actions{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:#fff;padding:12px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}
+  .mobile-bottom-nav{position:fixed;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;left:0;right:0;bottom:0;z-index:18;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #e5ece8;box-shadow:0 -5px 18px rgba(19,60,53,.07);backdrop-filter:blur(14px)}
+  .mobile-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:49px;padding:4px 2px;border:0;border-radius:9px;background:transparent;color:#7b8c84;font-size:9px;font-weight:600}
+  .mobile-nav-item span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mobile-nav-item.active{color:#176b56;background:#eaf5ef}
+  .mobile-nav-item svg{flex-shrink:0}
+  .sidebar{padding-top:18px}
+  .nav{padding-top:16px}
+  .care-sheet,.care-vitals{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:761px) and (max-width:1024px){
+  .sidebar{width:220px;padding:20px 13px}
+  .main{margin-left:220px}
+  .page-content{padding:25px 20px}
+  .topbar{padding:0 20px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .content-grid{grid-template-columns:minmax(0,1fr)}
+  .right-column{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel{padding:16px}
+  .table-wrap{max-width:100%;overflow-x:auto}
+}
+@media(max-width:380px){
+  .topbar{padding:0 10px}
+  .breadcrumb{font-size:9px}
+  .page-content{padding-left:11px;padding-right:11px}
+  .stat-card{padding:10px}
+  .stat-card>strong{font-size:20px}
+  .mobile-nav-item{font-size:8px}
+}
