@@ -130,29 +130,10 @@ function App() {
       }
     });
 
-    // La pantalla de acceso se muestra inmediatamente; la conexión con Supabase
-    // se comprueba en segundo plano para que nunca bloquee la carga de la aplicación.
+    // onAuthStateChange entrega INITIAL_SESSION al suscribirse.
+    // Usamos una sola vía para recuperar la sesión y evitar dos cargas simultáneas
+    // (getSession + INITIAL_SESSION), que pueden cancelar solicitudes entre sí.
     setLoading(false);
-    supabase.auth.getSession().then(async ({ data: authData, error: authError }) => {
-      if (!mounted) return;
-      if (authError) {
-        console.error('No se pudo comprobar la sesión:', authError);
-        setError('No se pudo comprobar la sesión. Puedes intentar iniciar sesión nuevamente.');
-        return;
-      }
-      if (authData?.session) {
-        setSession(authData.session);
-        try {
-          await loadProfile(authData.session.user.id);
-        } catch (err) {
-          console.error('Error al recuperar el perfil:', err);
-          if (mounted) setError('No se pudo recuperar tu perfil. Inténtalo de nuevo.');
-        }
-      }
-    }).catch((err) => {
-      console.error('Error de conexión con Supabase:', err);
-      if (mounted) setError('No se pudo conectar con el servicio. Comprueba tu conexión a internet.');
-    });
 
     return () => {
       mounted = false;
@@ -205,10 +186,21 @@ function App() {
       supabase.from('occupational_accidents').select('id,occurred_at,work_site,incident_location,description,injury_type,body_part_affected,lost_time,report_status,employees(full_name,employee_code)').order('occurred_at',{ascending:false}).limit(100),
       supabase.from('medical_referrals').select('id,referred_at,destination_name,destination_type,reason,urgency,referral_status,employees(full_name,employee_code)').order('referred_at',{ascending:false}).limit(100),
     ];
-    const results = await Promise.all(requests);
-    const failed = results.find(x => x.error);
-    if (failed) { setError(failed.error.message); return; }
-    setIncapacities(results[0].data||[]); setEmployees(results[1].data||[]); setCares(results[2].data||[]); setItems(results[3].data||[]); setLots(results[4].data||[]); setAccidents(results[5].data||[]); setReferrals(results[6].data||[]);
+    try {
+      const results = await Promise.all(requests);
+      const failed = results.find(x => x.error);
+      if (failed) {
+        console.error('No se pudieron cargar los datos de CayoSalud:', failed.error);
+        setError(failed.error?.name === 'AbortError' ? 'La conexión se interrumpió durante la carga. Vuelve a intentarlo.' : 'No se pudieron cargar los datos: ' + (failed.error?.message || 'error desconocido'));
+        return false;
+      }
+      setIncapacities(results[0].data||[]); setEmployees(results[1].data||[]); setCares(results[2].data||[]); setItems(results[3].data||[]); setLots(results[4].data||[]); setAccidents(results[5].data||[]); setReferrals(results[6].data||[]);
+      return true;
+    } catch (err) {
+      console.error('Error inesperado al cargar CayoSalud:', err);
+      setError(err?.name === 'AbortError' ? 'La conexión se interrumpió durante la carga. Vuelve a intentarlo.' : 'No se pudieron cargar los datos. Comprueba tu conexión e inténtalo de nuevo.');
+      return false;
+    }
   }
   async function signOut(){await supabase.auth.signOut();}
   function normalizeHeader(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();}
