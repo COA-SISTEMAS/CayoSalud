@@ -181,3 +181,7 @@ html,body,#root,.app-shell,.main{max-width:100%;overflow-x:clip}
  .dossier-event-top{align-items:flex-start;flex-direction:column;gap:3px}
 }
 @media(min-width:761px) and (max-width:1024px){.dossier-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Guía de ingreso para signos vitales */
+.care-vitals .field input::placeholder{color:#9aa9a1;opacity:1;font-style:italic}
+.vitals-help{grid-column:1/-1;margin:2px 0 8px;padding:10px 12px;border:1px solid #dcebe3;border-radius:9px;background:#f3f8f5;color:#587267;font-size:11px;line-height:1.55}
